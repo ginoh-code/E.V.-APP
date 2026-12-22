@@ -100,7 +100,7 @@ function pantallaChat() {
 }
 
 db.auth.getSession().then(({ data }) =>
-  data.session ? pantallaChat() : pantallaLogin()
+  data.session ? location.replace("ev.html") : pantallaLogin()
 );
 </script>
 </body>
