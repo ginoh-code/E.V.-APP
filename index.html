@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E.V.</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0e1116;color:#e6edf3;font-family:system-ui,sans-serif}
+  .card{text-align:center;padding:32px;max-width:340px}
+  h1{margin:0 0 8px}
+  p{opacity:.8}
+  button{margin-top:20px;padding:12px 20px;border:0;border-radius:10px;font-size:16px;cursor:pointer;background:#4f8cff;color:#fff}
+</style>
+</head>
+<body>
+<div class="card" id="app"><p>Cargando…</p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://fdzhbqzwfmnmxwselfkv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UON4crv-qYvyo4hmXsqwAw_noMw13qt";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById("app");
+
+function pantallaLogin() {
+  app.innerHTML = '<h1>E.V.</h1><p>Inicia sesión para continuar.</p><button id="entrar">Entrar con Google</button>';
+  document.getElementById("entrar").onclick = () =>
+    db.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: location.origin + location.pathname }
+    });
+}
+
+function pantallaHola(user) {
+  const nombre = (user.user_metadata && user.user_metadata.full_name) || user.email;
+  app.innerHTML = '<h1>Hola, <span id="n"></span></h1><p id="c"></p><button id="salir">Cerrar sesión</button>';
+  document.getElementById("n").textContent = nombre;
+  document.getElementById("c").textContent = user.email;
+  document.getElementById("salir").onclick = async () => {
+    await db.auth.signOut();
+    pantallaLogin();
+  };
+}
+
+db.auth.getSession().then(({ data }) =>
+  data.session ? pantallaHola(data.session.user) : pantallaLogin()
+);
+</script>
+</body>
+</html>
