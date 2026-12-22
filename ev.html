@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{ --cyan:#00f0ff; --cyan-dim:#00a9c4; --cyan-rgb:0,240,255; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #000000; height: 100%;
+    font-family: 'times new roman', serif; overflow: hidden; color: #d8f4ff; }
+  body { display: flex; flex-direction: column; height: 100vh; padding: 12px; }
+  svg { display: block; }
+
+  .titlebar { display: flex; align-items: center; justify-content: space-between;
+    color: var(--cyan); padding: 8px 12px; font-size: 13px; letter-spacing: 1px;
+    cursor: move; user-select: none; }
+  .titlebar .sec { color: var(--cyan-dim); margin-left: 8px; }
+  .acciones { display: flex; align-items: center; gap: 6px; }
+  .bt { cursor: pointer; padding: 4px; opacity: .85; border-radius: 4px; }
+  .bt:hover { opacity: 1; background: rgba(var(--cyan-rgb),.12); }
+
+  .marco { position: relative; flex: 1; min-height: 0; display: flex; background: #000000;
+    border: 1.5px solid var(--cyan);
+    box-shadow: inset 0 0 30px rgba(var(--cyan-rgb),0.18), inset 0 0 6px rgba(var(--cyan-rgb),0.40);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    overflow: hidden; }
+  #fondo { position: absolute; inset: 0; opacity: 1; pointer-events: none; z-index: 0; transition: opacity .6s ease; }
+  body.chateando #fondo { opacity: .6; }
+  /* Maximizada: sin margen, sin esquinas recortadas ni brillo, para que llene la pantalla */
+  body.maxi { padding: 0; }
+  body.maxi .marco { clip-path: none; border-width: 0; box-shadow: none; }
+  body.maxi .tick { display: none; }
+  .interruptor { position: relative; width: 38px; height: 20px; display: inline-block; flex-shrink: 0; }
+  .interruptor input { opacity: 0; width: 0; height: 0; }
+  .interruptor .pista { position: absolute; inset: 0; border: 1px solid rgba(var(--cyan-rgb),.5);
+    border-radius: 10px; background: #04060a; cursor: pointer; transition: .15s; }
+  .interruptor .pista::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--cyan-dim); transition: .15s; }
+  .interruptor input:checked + .pista { border-color: var(--cyan); background: rgba(var(--cyan-rgb),.15); }
+  .interruptor input:checked + .pista::after { left: 20px; background: var(--cyan); }
+  .tick { position: absolute; width: 10px; height: 10px; border: 1px solid var(--cyan); opacity: .7; z-index: 3; }
+  .tick.tl { top: 6px; left: 6px; border-right: none; border-bottom: none; }
+  .tick.br { bottom: 6px; right: 6px; border-left: none; border-top: none; }
+
+   #btPanel { position: absolute; top: 14px; left: 14px; z-index: 8; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; background: transparent;
+    border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px; color: var(--cyan); cursor: pointer; }
+  #btPanel:hover, #btPanel.fijo { background: rgba(var(--cyan-rgb),.12); }
+  #zonaHover { position: absolute; top: 0; left: 0; bottom: 0; width: 10px; z-index: 6; }
+  #lateral { position: absolute; top: 0; left: 0; bottom: 0; width: 250px; z-index: 7;
+    padding: 58px 10px 12px 10px; background: #000000; border-right: 1px solid rgba(var(--cyan-rgb),.35);
+    display: flex; flex-direction: column; gap: 4px; transform: translateX(-100%); transition: transform .18s ease; }
+  #lateral.abierto { transform: translateX(0); box-shadow: 6px 0 18px rgba(0,0,0,.5); }
+  #lateral.fijo { position: relative; transform: none; box-shadow: none; flex-shrink: 0; }
+  .it { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 4px;
+    border: 1px solid transparent; background: transparent; color: var(--cyan-dim); font-family: inherit;
+    font-size: 12.5px; text-align: left; cursor: pointer; }
+  .it:hover { color: var(--cyan); background: rgba(var(--cyan-rgb),.08); }
+  .it.on { color: var(--cyan); border-color: rgba(var(--cyan-rgb),.5); background: rgba(var(--cyan-rgb),.1); }
+  .it span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it [data-ico], .it span[data-ico] { flex-shrink: 0; display: flex; }
+  .lbl { font-size: 10.5px; letter-spacing: 1px; color: var(--cyan-dim); padding: 14px 10px 6px; }
+  #listaChats { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .it.chat { cursor: pointer; padding: 7px 10px; user-select: none; }
+  .it .chat-tit { flex: 1; min-width: 0; }
+  .it .acc-chat { display: none; gap: 2px; flex-shrink: 0; overflow: visible; }
+  .it.chat:hover .acc-chat { display: flex; }
+  .it.chat.editando .acc-chat { display: none !important; }
+  .it .acc-chat .acc-btn { white-space: nowrap; }
+  body.primer #lateral, body.primer #btPanel, body.primer #zonaHover { display: none; }
+
+
+  .panel { position: relative; z-index: 2; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  section { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  section.visible { display: flex; }
+  .cabecera { display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px 12px 58px; border-bottom: 1px solid rgba(var(--cyan-rgb),.2);
+    color: var(--cyan); font-size: 13px; letter-spacing: 1px; }
+  .btn-nuevo { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px;
+    border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px; padding: 4px 10px; color: var(--cyan); }
+  .btn-nuevo:hover { background: rgba(var(--cyan-rgb),.12); }
+  .grupo-tit { display: flex; align-items: center; gap: 12px; position: relative; }
+  #btPerfil { display: flex; align-items: center; gap: 6px; background: transparent; max-width: 190px;
+    border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px; color: var(--cyan); cursor: pointer;
+    padding: 4px 10px; font-family: inherit; font-size: 12px; letter-spacing: 0; }
+  #btPerfil:hover, #btPerfil.abierto { background: rgba(var(--cyan-rgb),.12); }
+  #btPerfil span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #btPerfil [data-ico] { display: flex; flex-shrink: 0; }
+  #menuPerfil { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 9; min-width: 230px;
+    background: #000; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px; padding: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.6); letter-spacing: 0; }
+  #menuPerfil.abierto { display: block; }
+  #menuPerfil .perfil { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 4px;
+    border: 1px solid transparent; color: var(--cyan-dim); font-size: 12.5px; cursor: pointer; }
+  #menuPerfil .perfil:hover { color: var(--cyan); background: rgba(var(--cyan-rgb),.08); }
+  #menuPerfil .perfil.on { color: var(--cyan); border-color: rgba(var(--cyan-rgb),.5); background: rgba(var(--cyan-rgb),.1); }
+  #menuPerfil .perfil span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menuPerfil .perfil [data-ico] { display: flex; flex-shrink: 0; }
+  #menuPerfil .nuevo-perfil { display: flex; gap: 6px; margin-top: 6px; padding: 8px 4px 2px;
+    border-top: 1px solid rgba(var(--cyan-rgb),.2); }
+  #menuPerfil .nuevo-perfil input { flex: 1; min-width: 0; font-size: 12px; padding: 6px 8px; }
+  #avisoPerfil { color: #ff6b6b; font-size: 11.5px; padding: 4px 6px 0; }
+  #avisoPerfil:empty { display: none; }
+
+
+  /* ------------------------------ Chat ------------------------------ */
+  .mensajes { flex: 1; overflow-y: auto; padding: 18px max(16px, calc((100% - 900px) / 2)); display: flex; flex-direction: column; gap: 14px; }
+  .mensajes::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 5px; }
+  .mensajes::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 3px; }
+  .mensajes::-webkit-scrollbar-track, .scroll::-webkit-scrollbar-track { background: transparent; }
+
+  .msg { max-width: 90%; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+  .msg.usuario { align-self: flex-end; background: linear-gradient(rgba(var(--cyan-rgb),.16), rgba(var(--cyan-rgb),.16)), #000;
+    border: 1px solid rgba(var(--cyan-rgb),.35); border-radius: 6px; padding: 8px 12px; white-space: pre-wrap; }
+  .msg.ev { align-self: flex-start; }
+  .msg.error { align-self: flex-start; color: #ff6b6b; font-size: 12px; }
+  .msg p { margin: 0 0 8px 0; }
+  .msg p:last-child { margin: 0; }
+  .msg ul, .msg ol { margin: 0 0 8px 0; padding-left: 22px; }
+  .msg strong { color: #ffffff; }
+  .msg .h { color: var(--cyan); font-weight: bold; margin: 4px 0 6px 0; }
+  .msg code { background: #04060a; border: 1px solid rgba(var(--cyan-rgb),.25);
+    border-radius: 3px; padding: 1px 4px; color: var(--cyan); }
+  .msg pre { background: #04060a; border: 1px solid rgba(var(--cyan-rgb),.3);
+    border-radius: 4px; padding: 10px; overflow-x: auto; margin: 0 0 8px 0; }
+  .msg pre code { border: none; padding: 0; background: none; color: #d8f4ff; }
+  .copiar { margin-top: 4px; padding: 3px; border: none; background: transparent; color: var(--cyan-dim);
+    cursor: pointer; border-radius: 4px; font-family: inherit; font-size: 11px; }
+  .copiar:hover { color: var(--cyan); background: rgba(var(--cyan-rgb),.1); }
+
+  /* Mensaje del usuario con sus botones (copiar / editar) debajo */
+  .fila-usuario { align-self: flex-end; max-width: 90%; display: flex; flex-direction: column;
+    align-items: flex-end; gap: 3px; }
+  .fila-usuario .msg.usuario { max-width: 100%; }
+  .acc-usuario { display: flex; gap: 2px; opacity: .55; }
+  .fila-usuario:hover .acc-usuario { opacity: 1; }
+  .acc-btn { padding: 3px; border: none; background: transparent; color: var(--cyan-dim); cursor: pointer;
+    border-radius: 4px; font-family: inherit; font-size: 11px; }
+  .acc-btn:hover { color: var(--cyan); background: rgba(var(--cyan-rgb),.1); }
+  .editor { width: min(640px, 100%); display: flex; flex-direction: column; gap: 6px; }
+  .editor textarea { width: 100%; min-height: 64px; max-height: 220px; resize: vertical; overflow-y: auto; }
+  .editor .botones { display: flex; justify-content: flex-end; gap: 6px; }
+  .editor .boton.prim { background: var(--cyan); color: #04121a; border-color: var(--cyan); font-weight: bold; }
+
+  .vacio { margin: auto; display: flex; align-items: center; justify-content: center; }
+  .vacio.saliendo { position: absolute; inset: 0; margin: 0; pointer-events: none; }
+  .vacio.saliendo .reactor-wrap { animation: salir .55s ease-in forwards; }
+  @keyframes salir { to { transform: scale(.55) rotate(100deg); opacity: 0; filter: blur(5px); } }
+  .mensajes { position: relative; }
+  .marco::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(var(--cyan-rgb),.20), rgba(var(--cyan-rgb),.06) 28%, transparent 55%); }
+  .reactor-wrap { position: relative; width: clamp(280px, 58vh, 540px); aspect-ratio: 1; container-type: inline-size;
+    --rx-luz:    color-mix(in srgb, var(--cyan) 75%, #fff);
+    --rx-claro:  color-mix(in srgb, var(--cyan) 50%, #fff);
+    --rx-blanco: color-mix(in srgb, var(--cyan) 10%, #fff);
+    --rx-hondo:  color-mix(in srgb, var(--cyan) 85%, #000);
+    --rx-malla:  color-mix(in srgb, var(--cyan) 60%, #000);
+    --rx-fondo:  color-mix(in srgb, var(--cyan) 7%, #000);
+    --rx-tinta:  color-mix(in srgb, var(--cyan) 22%, #000);
+    --rx-tinta2: color-mix(in srgb, var(--cyan) 33%, #000); }
+  .reactor-wrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rx-gl { filter: drop-shadow(0 0 7px rgba(var(--cyan-rgb),.55)) drop-shadow(0 0 18px rgba(var(--cyan-rgb),.25)); }
+  .rx-fl { filter: drop-shadow(0 0 5px var(--cyan)); }
+  .rx-lz { filter: drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 20px rgba(var(--cyan-rgb),.75)); }
+  .rx-pf { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--cyan)); }
+  .rx-bloom { filter: blur(10px); opacity: .60; mix-blend-mode: screen; pointer-events: none; }
+  /* Pulso eléctrico: cada luz se enciende con 0,14 s de diferencia, en sentido horario, cada 6,5 s */
+  .rx-p { opacity: 0; animation: rx-pulso 3.5s linear infinite; }
+  @keyframes rx-pulso { 0% { opacity: 0; } 1,9% { opacity: 1; } 4.6% { opacity: .3; } 7.4% { opacity: 1; } 12% { opacity: 0; } 100% { opacity: 0; } }
+  body.sin-fondo .rx-p { animation: none; }   /* interruptor "fondo animado" apagado */
+  .reactor-texto { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: .8cqw; text-align: center; padding: 0 34cqw; box-sizing: border-box;
+    font-family: 'Times New Roman', serif; }
+  .reactor-texto .saludo { font-size: max(11px, 2.83cqw); font-weight: 700; color: var(--rx-tinta); text-wrap: balance; }
+  .reactor-texto .sub { font-size: max(10.5px, 2.5cqw); color: var(--rx-tinta2); }
+  .pensando { align-self: flex-start; color: var(--cyan-dim); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .puntos i { display: inline-block; width: 5px; height: 5px; margin-right: 3px; border-radius: 50%;
+    background: var(--cyan); animation: pulso 1.2s infinite ease-in-out; }
+  .puntos i:nth-child(2) { animation-delay: .2s; }
+  .puntos i:nth-child(3) { animation-delay: .4s; }
+  @keyframes pulso { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .cancelar { cursor: pointer; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px;
+    padding: 2px 8px; color: var(--cyan); }
+
+  .barra { display: flex; gap: 8px; align-items: flex-end; padding: 6px max(12px, calc((100% - 900px) / 2)) 14px; }
+  .modelo { margin-left: 8px; font-size: 10.5px; color: var(--cyan-dim); }
+  .fuentes { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid rgba(var(--cyan-rgb),.2); font-size: 11.5px; }
+  .fuentes-t { color: var(--cyan-dim); font-size: 10.5px; }
+  .fuentes a { color: var(--cyan-dim); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fuentes a:hover { color: var(--cyan); text-decoration: underline; }
+  #mic { width: 36px; height: 36px; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px;
+    background: transparent; color: var(--cyan); cursor: pointer; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; }
+  #mic:hover { background: rgba(var(--cyan-rgb),.12); }
+  #mic.grabando { color: #ff6b6b; border-color: #ff6b6b; background: rgba(255,107,107,.1);
+    animation: pulso 1.2s infinite ease-in-out; }
+  .leer { margin-top: 4px; padding: 3px; border: none; background: transparent; color: var(--cyan-dim);
+    cursor: pointer; border-radius: 4px; }
+  .leer:hover, .leer.act { color: var(--cyan); background: rgba(var(--cyan-rgb),.1); }
+  .cita { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    vertical-align: bottom; margin: 0 2px; padding: 0 8px; border-radius: 10px; font-size: 10.5px; line-height: 17px;
+    border: 1px solid rgba(var(--cyan-rgb),.45); background: rgba(var(--cyan-rgb),.1); color: var(--cyan);
+    cursor: pointer; user-select: none; }
+  .cita:hover { background: rgba(var(--cyan-rgb),.22); }
+  #tarjeta { display: none; position: fixed; z-index: 50; width: 300px; background: #000000;
+    border: 1px solid var(--cyan); border-radius: 6px; padding: 4px 10px; font-size: 12px;
+    box-shadow: 0 0 10px rgba(var(--cyan-rgb),.35); }
+  #tarjeta .it { padding: 7px 0; border-bottom: 1px solid rgba(var(--cyan-rgb),.2); cursor: pointer; }
+  #tarjeta .it:last-child { border-bottom: none; }
+  #tarjeta .it:hover .tit { text-decoration: underline; }
+  #tarjeta .sit { color: var(--cyan-dim); font-size: 10.5px; margin-bottom: 2px; }
+  #tarjeta .tit { color: #d8f4ff; font-weight: bold; }
+  #barraSel { display: none; position: fixed; z-index: 60; gap: 4px; padding: 4px; background: #000;
+    border: 1px solid var(--cyan); border-radius: 6px; box-shadow: 0 0 10px rgba(var(--cyan-rgb),.35); }
+  #barraSel button { background: transparent; border: none; color: var(--cyan); cursor: pointer;
+    font-family: inherit; font-size: 12px; padding: 4px 10px; border-radius: 4px; }
+  #barraSel button:hover { background: rgba(var(--cyan-rgb),.15); }
+  .cita-activa { display: none; align-items: center; gap: 8px; margin: 8px max(12px, calc((100% - 900px) / 2)) 0;
+    padding: 5px 8px; border-left: 3px solid var(--cyan); background: rgba(var(--cyan-rgb),.08);
+    font-size: 11.5px; color: var(--cyan-dim); }
+  .cita-activa.hay { display: flex; }
+  .cita-activa span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cita-activa .x { cursor: pointer; display: flex; }
+  #clip { width: 36px; height: 36px; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px;
+    background: transparent; color: var(--cyan); cursor: pointer; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; }
+  #clip:hover { background: rgba(var(--cyan-rgb),.12); }
+  textarea, input, select { background: #04060a; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px;
+    color: #d8f4ff; font-size: 13px; padding: 8px 10px; font-family: inherit; }
+  textarea { flex: 1; resize: none; max-height: 120px; line-height: 1.4; overflow-y: hidden; }
+  textarea::-webkit-scrollbar { width: 5px; }
+  textarea::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 3px; }
+  textarea::-webkit-scrollbar-track { background: transparent; }
+  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--cyan); }
+  #enviar { width: 36px; height: 36px; border: none; border-radius: 4px; background: var(--cyan);
+    color: #04121a; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  /* ------------------------------ Ajustes ------------------------------ */
+  .scroll { flex: 1; overflow-y: auto; padding: 6px 20px 18px 20px; }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid rgba(var(--cyan-rgb),.15); font-size: 13px; }
+  .fila.ultima { border-bottom: none; }
+  body.primer .fila-opcion { display: none; }
+  .swatches { display: flex; gap: 10px; }
+  .sw { width: 26px; height: 26px; border-radius: 50%; padding: 0; border: 2px solid transparent; cursor: pointer; }
+  .sw.sel { outline: 2px solid #d8f4ff; outline-offset: 2px; }
+  select { width: 160px; }
+  .nota { color: var(--cyan-dim); font-size: 11.5px; line-height: 1.6; margin: 0; padding: 10px 0 4px 0; }
+  .nota code { color: var(--cyan); }
+  .boton { background: transparent; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 4px;
+    color: var(--cyan); cursor: pointer; padding: 6px 12px; font-family: inherit; font-size: 12px; }
+  .boton:hover { background: rgba(var(--cyan-rgb),.12); }
+  .guardar { width: 100%; margin-top: 8px; padding: 10px; border-radius: 4px; border: none; background: var(--cyan);
+    color: #04121a; font-weight: bold; letter-spacing: .5px; cursor: pointer; font-family: inherit; font-size: 13px; }
+  .guardar:disabled { opacity: .5; cursor: default; }
+
+  #panelClaves { display: none; padding: 14px 0 4px 0; }
+  #panelClaves.abierto { display: block; }
+  .aviso { color: #9fd8ea; font-size: 12px; line-height: 1.6; margin: 0 0 16px 0; display: none; }
+  body.primer .aviso { display: block; }
+  .aviso code { color: var(--cyan); }
+  .campo { margin-bottom: 14px; }
+  .campo label { display: block; color: var(--cyan); font-size: 12.5px; font-weight: bold; margin-bottom: 4px; }
+  .campo a { color: var(--cyan-dim); font-size: 11px; text-decoration: none; }
+  .campo a:hover { text-decoration: underline; }
+  .fila-input { display: flex; gap: 6px; margin-top: 6px; }
+  .fila-input input { flex: 1; }
+  .mensaje { margin-top: 12px; font-size: 12px; text-align: center; min-height: 16px; }
+  .mensaje.ok { color: #4ade80; }
+  .mensaje.error { color: #ff6b6b; }
+  #panelMemoria { display: none; padding: 6px 0 14px 0; border-bottom: 1px solid rgba(var(--cyan-rgb),.15); }
+  #panelMemoria.abierto { display: block; }
+  .dato { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px;
+    margin-bottom: 6px; border: 1px solid rgba(var(--cyan-rgb),.25); border-radius: 4px; font-size: 12.5px; line-height: 1.5; }
+  .dato span { flex: 1; word-break: break-word; }
+  .dato button { background: transparent; border: none; color: var(--cyan-dim); cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 2px 6px; font-family: inherit; }
+  .dato button:hover { color: #ff6b6b; }
+  .vacio-mem { color: var(--cyan-dim); font-size: 12px; padding: 6px 0 10px 0; }
+  .rec-grupo { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px 0; color: var(--cyan);
+    font-size: 11.5px; letter-spacing: 1px; text-transform: uppercase; }
+  .rec-grupo.venc { color: #ff6b6b; }
+  .rec-grupo.plegable { cursor: pointer; user-select: none; }
+  .rec-grupo .n { color: var(--cyan-dim); letter-spacing: 0; }
+  .vista-rec { min-height: 18px; margin-top: 8px; font-size: 12px; color: var(--cyan-dim); word-break: break-word; }
+  .vista-rec.ok { color: #4ade80; }
+  .vista-rec.mal { color: #ff6b6b; }
+  .rec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid rgba(var(--cyan-rgb),.25); border-radius: 4px; font-size: 12.5px; line-height: 1.5; }
+  .rec .txt { flex: 1; min-width: 120px; word-break: break-word; }
+  .rec .cuando { color: var(--cyan-dim); font-size: 11.5px; white-space: nowrap; }
+  .rec .chk { width: 18px; height: 18px; flex-shrink: 0; padding: 0; border: 1px solid rgba(var(--cyan-rgb),.6);
+    border-radius: 3px; background: transparent; color: var(--cyan); cursor: pointer; font-size: 12px; line-height: 1; }
+  .rec .chk:hover { background: rgba(var(--cyan-rgb),.15); }
+  .rec .acc { background: transparent; border: none; color: var(--cyan-dim); cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 5px; font-family: inherit; }
+  .rec .acc:hover { color: var(--cyan); }
+  .rec .acc.borrar { font-size: 16px; }
+  .rec .acc.borrar:hover { color: #ff6b6b; }
+  .rec .extra { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 28px; }
+  .rec .extra input { font-size: 12px; padding: 6px 8px; }
+  .rec .extra .e-texto { flex: 1; min-width: 150px; }
+  .rec .chip { background: transparent; border: 1px solid rgba(var(--cyan-rgb),.4); border-radius: 12px;
+    color: var(--cyan); cursor: pointer; padding: 3px 10px; font-family: inherit; font-size: 11.5px; }
+  .rec .chip:hover { background: rgba(var(--cyan-rgb),.12); }
+  .rec .tag { font-size: 10.5px; color: var(--cyan-dim); border: 1px solid rgba(var(--cyan-rgb),.3);
+    border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+  .rec.vencido { border-color: rgba(255,107,107,.6); }
+  .rec.vencido .cuando { color: #ff6b6b; }
+  .rec.avisado { opacity: .75; }
+  .rec.hecho { opacity: .55; }
+  .rec.hecho .txt { text-decoration: line-through; }
+  #btQuitarHechos { margin-top: 8px; }
+  input[type=datetime-local] { color-scheme: dark; }
+    select { color-scheme: dark; }
+  select option { background: #0b1118; color: #d8f4ff; }
+  .badge { display: none; margin-left: auto; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+    background: #ff4d4d; color: #fff; font-size: 10.5px; line-height: 16px; text-align: center; }
+  #puntoPanel { display: none; position: absolute; top: 12px; left: 40px; z-index: 9; width: 9px; height: 9px;
+    border-radius: 50%; background: #ff4d4d; pointer-events: none; }
+  .func { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(var(--cyan-rgb),.15); }
+  .func-ico { color: var(--cyan); flex-shrink: 0; display: flex; padding-top: 1px; }
+  .func-tit { color: #fff; font-size: 13px; font-weight: bold; margin-bottom: 2px; }
+  .func-txt { color: var(--cyan-dim); font-size: 12.5px; line-height: 1.5; }
+  .func-ej { color: var(--cyan); font-size: 11.5px; margin-top: 4px; opacity: .85; }
+  .func-niveles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+  .func-nivel { border: 1px solid rgba(var(--cyan-rgb),.35); border-radius: 4px; padding: 10px; }
+  .func-nivel .n { color: var(--cyan); font-weight: bold; font-size: 13px; }
+  .func-nivel .m { color: var(--cyan-dim); font-size: 11px; margin: 2px 0 6px; }
+  .func-nivel .u { font-size: 12px; line-height: 1.4; }
+  #btEscucharFunc { margin: 0; padding: 5px 8px; border: 1px solid rgba(var(--cyan-rgb),.5); }
+  .msg .tabla-wrap { overflow-x: auto; margin: 0 0 8px 0; }
+  .msg table { border-collapse: collapse; font-size: 12.5px; }
+  .msg .mate { margin: 0 0 8px 0; overflow-x: auto; }
+  .msg th, .msg td { border: 1px solid rgba(var(--cyan-rgb),.3); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .msg th { color: var(--cyan); background: rgba(var(--cyan-rgb),.1); }
+  .msg .katex-display { margin: .3em 0; }
+  .msg .mate, .msg .tabla-wrap, .msg pre { overflow-y: hidden; }
+  .msg .mate::-webkit-scrollbar, .msg .tabla-wrap::-webkit-scrollbar, .msg pre::-webkit-scrollbar { height: 5px; }
+  .msg .mate::-webkit-scrollbar-thumb, .msg .tabla-wrap::-webkit-scrollbar-thumb, .msg pre::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 3px; }
+  .msg .mate::-webkit-scrollbar-track, .msg .tabla-wrap::-webkit-scrollbar-track, .msg pre::-webkit-scrollbar-track { background: transparent; }
+  .pendiente { margin: auto; color: var(--cyan-dim); font-size: 13px; text-align: center; padding: 0 20px; }
+  .titlebar { display: none; }   /* ahora la barra la pone Windows */
+  body { padding: 6px; }
+  #lateral, .cabecera, .niveles, button { user-select: none; }
+  /* ===== HUD redondeado · parte 1 ===== */
+  :root { --vidrio: rgba(var(--cyan-rgb),.05); --borde: rgba(var(--cyan-rgb),.35); }
+
+
+  /* botones de vidrio */
+  .btn-nuevo, #btPerfil, #btPanel, #clip, #mic, .boton, .cancelar, #btnNivel, #btnWeb {
+    background: var(--vidrio); border: 1px solid var(--borde); border-radius: 12px; }
+  .btn-nuevo:hover, #btPerfil:hover, #btPerfil.abierto, #btPanel:hover, #btPanel.fijo, #clip:hover,
+  #mic:hover, .boton:hover, #btnNivel:hover, #btnWeb:hover { background: rgba(var(--cyan-rgb),.12); }
+  .btn-nuevo { padding: 7px 14px; }
+  #btPerfil { padding: 6px 14px; border-radius: 17px; border-color: var(--cyan); background: rgba(var(--cyan-rgb),.14); }
+
+  /* panel lateral y menús */
+  #lateral { border-right: 1px solid var(--borde); border-radius: 0 18px 18px 0; }
+  .it { border-radius: 12px; padding: 10px 12px; }
+  .it.chat { padding: 8px 12px; }
+  #menuPerfil, #tarjeta, #barraSel { border-radius: 14px; }
+  #menuPerfil .perfil { border-radius: 10px; }
+
+  /* mensajes */
+  .msg.usuario { border-radius: 18px 18px 4px 18px; padding: 10px 16px; border-color: rgba(var(--cyan-rgb),.4); }
+  .msg.ev .cuerpo { padding: 12px 18px; border-radius: 18px 18px 18px 4px;
+    background: rgba(var(--cyan-rgb),.05); border: 1px solid rgba(var(--cyan-rgb),.22); }
+  .msg pre { border-radius: 12px; }
+  .msg code { border-radius: 6px; }
+  .copiar, .acc-btn, .leer { border-radius: 10px; padding: 6px; }
+
+  /* barra de mensaje */
+  textarea, input, select { background: var(--vidrio); border: 1px solid var(--borde); border-radius: 14px; padding: 10px 16px; }
+  textarea { min-height: 46px; padding: 12px 16px; }
+  #clip, #mic, #enviar { width: 46px; height: 46px; border-radius: 14px; }
+  #enviar { box-shadow: 0 0 16px rgba(var(--cyan-rgb),.45); }
+
+  /* Nivel + Web: abajo a la derecha, debajo del botón de enviar */
+  .selnivel { position: relative; }
+  #btnNivel, #btnWeb { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px;
+    border-radius: 16px; font-family: inherit; font-size: 11.5px; color: var(--cyan-dim); cursor: pointer; }
+  #btnNivel:hover, #btnWeb:hover { color: var(--cyan); }
+  #btnWeb.act, #btnNivel.abierto { color: var(--cyan); border-color: var(--cyan);
+    background: rgba(var(--cyan-rgb),.14); box-shadow: 0 0 12px rgba(var(--cyan-rgb),.25); }
+  #menuNivel { display: none; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 9; min-width: 230px;
+    padding: 6px; background: #000; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(var(--cyan-rgb),.2); }
+  #menuNivel.abierto { display: block; }
+  .niv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%;
+    padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+    color: var(--cyan-dim); font-family: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .niv small { font-size: 10.5px; opacity: .8; }
+  .niv:hover { color: var(--cyan); background: rgba(var(--cyan-rgb),.08); }
+  .niv.act { color: var(--cyan); border-color: rgba(var(--cyan-rgb),.45); background: rgba(var(--cyan-rgb),.12); }
+
+  /* tarjetas de adjuntos (imagen = miniatura, archivo = icono + nombre + tipo y tamaño) */
+  .chips { display: none; flex-wrap: wrap; gap: 12px; padding: 12px max(12px, calc((100% - 900px) / 2)) 0; }
+  .chips.hay { display: flex; }
+  .adj { position: relative; display: flex; align-items: center; gap: 10px; height: 64px; max-width: 260px;
+    padding: 0 16px 0 10px; border: 1px solid rgba(var(--cyan-rgb),.4); border-radius: 12px;
+    background: rgba(var(--cyan-rgb),.08); }
+  .adj.img { width: 64px; padding: 0; }
+  .adj-ico { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; color: var(--cyan); background: rgba(var(--cyan-rgb),.14); border: 1px solid rgba(var(--cyan-rgb),.35); }
+  .adj.img .adj-ico { width: 100%; height: 100%; border: none; border-radius: 11px; background-size: cover; background-position: center; }
+  .adj-txt { min-width: 0; line-height: 1.3; }
+  .adj-nom { max-width: 170px; font-size: 12.5px; font-weight: bold; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adj-info { font-size: 11px; color: var(--cyan-dim); }
+  .adj .x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; display: flex; align-items: center;
+    justify-content: center; border: 1px solid rgba(var(--cyan-rgb),.5); border-radius: 50%; background: #000;
+    color: var(--cyan); cursor: pointer; }
+  .adj.error { border-color: #ff6b6b; background: rgba(255,107,107,.08); }
+  .adj.error .adj-info { color: #ff9b9b; }
+  .msg .adjs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0 0 8px 0; }
+  /* resplandor en lo marcado y en enviar, como en la maqueta */
+  :root { --brillo: 0 0 14px rgba(var(--cyan-rgb),.32); }
+  #btPerfil, .it.on, .niv.act, #menuPerfil .perfil.on, #btnWeb.act, #btnNivel.abierto { box-shadow: var(--brillo); }
+  #enviar { box-shadow: 0 0 18px rgba(var(--cyan-rgb),.55), 0 0 4px rgba(var(--cyan-rgb),.8) !important; }
+  /* encabezados con la misma altura que el de Chat (centrados con el botón del panel) */
+  .cabecera { min-height: 62px; font-size: 14px; letter-spacing: 1.5px; }
+  /* recordatorios: redondeados, más separados y un poco más grandes */
+  .rec { padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; font-size: 13.5px; gap: 8px 12px;
+    background: rgba(var(--cyan-rgb),.04); }
+  .rec .chk { width: 22px; height: 22px; border-radius: 7px; }
+  .rec .acc { font-size: 15px; padding: 4px 7px; border-radius: 8px; }
+  .rec .chip { padding: 5px 12px; font-size: 12px; border-radius: 14px; }
+  .rec .tag { padding: 1px 8px; border-radius: 10px; }
+  .rec .extra { padding-left: 32px; }
+  .rec .extra input { border-radius: 10px; }
+  .rec-grupo { margin: 22px 0 10px 0; }
+  #entrada { background: #04060a; border-color: rgba(var(--cyan-rgb),.5); }
+  /* Web (solo icono) y Nivel dentro de la barra, redondeados como el clip y el micrófono */
+  #btnWeb { width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 14px; flex-shrink: 0; }
+  #btnNivel { height: 46px; padding: 0 14px; border-radius: 14px; white-space: nowrap; }
+  /* letras un poco más grandes (para ir probando) */
+  .msg { font-size: 16px; }
+  .msg.error { font-size: 13.5px; }
+  textarea, input, select { font-size: 15.5px; }
+  .it { font-size: 15px; }
+  .lbl { font-size: 13px; }
+  .cabecera { font-size: 15.5px; }
+  .btn-nuevo, #btPerfil { font-size: 14.5px; }
+  #btnNivel { font-size: 14px; }
+  .fila { font-size: 14px; }
+  .rec { font-size: 14.5px; }
+
+  /* saludo del reactor */
+  .reactor-texto .saludo { font-size: max(20px, 3.5cqw); }
+</style>
+</head>
+<body>
+
+  <div class="titlebar pywebview-drag-region">
+    <div>E.V.<span class="sec" id="tituloSeccion"></span></div>
+    <div class="acciones">
+      <span class="bt" id="btMin" title="Minimizar" onclick="pywebview.api.minimizar()"></span>
+      <span class="bt" id="btMax" title="Maximizar" onclick="alternarMaximizar()"></span>
+      <span class="bt" id="btCerrar" title="Cerrar" onclick="pywebview.api.cerrar()"></span>
+    </div>
+  </div>
+
+  <div class="marco">
+    <canvas id="fondo"></canvas>
+    <div class="tick tl"></div>
+    <div class="tick br"></div>
+    <div id="zonaHover"></div>
+    <button id="btPanel" data-ico="panel" aria-label="Panel" title="Panel"></button>
+    <span id="puntoPanel"></span>
+    <aside id="lateral">
+      <button class="it" id="itNuevo"><span data-ico="mas"></span><span>Chat nuevo</span></button>
+      <button class="it" data-s="recordatorios"><span data-ico="campana"></span><span>Recordatorios</span><span class="badge" id="badgeRec"></span></button>
+      <button class="it" data-s="funcionalidades"><span data-ico="lista"></span><span>Funcionalidades</span></button>
+      <button class="it" data-s="ajustes"><span data-ico="ajustes"></span><span>Ajustes</span></button>
+      <div class="lbl">CHATS ANTERIORES</div>
+      <div id="listaChats"><p class="nota" style="padding:0 10px">Aquí aparecerán tus chats.</p></div>
+    </aside>
+
+    <div class="panel">
+
+      <!-- ============================ CHAT ============================ -->
+      <section id="s-chat">
+        <div class="cabecera">
+          <div class="grupo-tit">
+            <span>CHAT</span>
+            <button id="btPerfil" title="Cambiar de perfil" onclick="alternarMenuPerfil(event)"><span data-ico="persona"></span><span id="nombrePerfil">Perfil</span></button>
+            <div id="menuPerfil"></div>
+          </div>
+          <span class="btn-nuevo" onclick="nuevoChat()"><span data-ico="mas"></span>Chat nuevo</span>
+        </div>
+        <div class="mensajes" id="mensajes"></div>
+        <div class="cita-activa" id="citaActiva"></div>
+        <div class="chips" id="chips"></div>
+
+        <div class="barra">
+          <button id="clip" onclick="elegirArchivos()" title="Adjuntar archivos" data-ico="clip"></button>
+          <button id="mic" onclick="alternarMic()" title="Hablar: clic para grabar, otro clic para parar" data-ico="mic"></button>
+          <button id="btnWeb" title="Buscar en internet para responder (gasta una búsqueda de Tavily)" aria-label="Buscar en la web"><span id="icoWeb"></span></button>
+          <div class="selnivel">
+            <button id="btnNivel" title="Elegir el nivel de la IA"><span id="etiquetaNivel">Nivel: Medio</span><span id="icoNivel"></span></button>
+            <div id="menuNivel">
+              <button class="niv" data-n="bajo" title="Groq, y Gemini de respaldo (gratis)">Bajo<small>Groq (gratis)</small></button>
+              <button class="niv" data-n="medio" title="Claude Haiku 5.5">Medio<small>Claude Haiku 5.5</small></button>
+              <button class="niv" data-n="alto" title="Claude Sonnet 5.5">Alto<small>Claude Sonnet 5.5</small></button>
+            </div>
+          </div>
+          <textarea id="entrada" rows="1" placeholder="Pregúntale algo a E.V."></textarea>
+          <button id="enviar" onclick="enviar()" data-ico="flecha"></button>
+        </div>
+      </section>
+
+      <!-- =========================== AJUSTES =========================== -->
+      <section id="s-ajustes">
+        <div class="cabecera"><span>AJUSTES</span></div>
+        <div class="scroll">
+          <p class="aviso" style="margin-top:16px">
+            Para arrancar, E.V. necesita estas 3 claves gratuitas. Se guardan solo en tu
+            computadora, en un archivo <code>.env</code>, y nunca se comparten con nadie más.
+          </p>
+
+          <div class="fila fila-opcion">
+            <span>Color</span>
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Idioma de conversación</span>
+            <select id="selIdioma"></select>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Tu nombre</span>
+            <input type="text" id="inpNombre" placeholder="Cómo te llamo" maxlength="30" style="width:160px">
+          </div>
+          <div class="fila fila-opcion">
+            <span>Fondo animado</span>
+            <label class="interruptor"><input type="checkbox" id="chkFondo"><span class="pista"></span></label>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Memoria de E.V.</span>
+            <button class="boton" id="btMemoria" onclick="alternarMemoria()">Ver y editar</button>
+          </div>
+          <div id="panelMemoria">
+            <p class="nota">
+              Lo que E.V. recuerda de ti. Solo se guarda lo que le pides ("recuerda que…"); aquí puedes
+              revisarlo, añadir o borrar. Se envía a la IA en cada mensaje, así que evita datos privados
+              como contraseñas.
+            </p>
+          <div id="listaMemoria"></div>
+          <div class="fila-input">
+            <input type="text" id="inpMemoria" placeholder="Añadir un dato (ej.: prefiero ejemplos cortos)" maxlength="200">
+            <button class="boton" onclick="agregarMemoria()">Añadir</button>
+          </div>
+            <div class="mensaje" id="mensajeMemoria"></div>
+            <button class="boton" id="btVaciarMemoria" onclick="vaciarMemoria()">Vaciar toda la memoria</button>
+          </div>
+          <div class="fila ultima">
+            <span>Claves de API</span>
+            <button class="boton" id="btClaves" onclick="alternarClaves()">Editar claves</button>
+          </div>
+
+          <div id="panelClaves">
+            <div class="campo">
+              <label>Gemini API Key</label>
+              <a href="https://aistudio.google.com/apikey" target="_blank">Consigue una gratis en Google AI Studio →</a>
+              <div class="fila-input">
+                <input type="password" id="gemini" placeholder="Pega tu Gemini API Key">
+                <button class="boton" onclick="alternarVista('gemini')">Ver</button>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Tavily API Key</label>
+              <a href="https://tavily.com" target="_blank">Consigue una gratis en tavily.com →</a>
+              <div class="fila-input">
+                <input type="password" id="tavily" placeholder="Pega tu Tavily API Key">
+                <button class="boton" onclick="alternarVista('tavily')">Ver</button>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Groq API Key</label>
+              <a href="https://console.groq.com/keys" target="_blank">Consigue una gratis en console.groq.com →</a>
+              <div class="fila-input">
+                <input type="password" id="groq" placeholder="Pega tu Groq API Key">
+                <button class="boton" onclick="alternarVista('groq')">Ver</button>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Anthropic API Key <span style="color:var(--cyan-dim);font-weight:normal">(opcional, de pago: niveles Medio y Alto del chat)</span></label>
+              <a href="https://console.anthropic.com/settings/keys" target="_blank">Consíguela en console.anthropic.com →</a>
+              <div class="fila-input">
+                <input type="password" id="anthropic" placeholder="Pega tu Anthropic API Key">
+                <button class="boton" onclick="alternarVista('anthropic')">Ver</button>
+              </div>
+            </div>
+            <p class="aviso" id="notaClaves" style="display:block;color:var(--cyan-dim)">
+              Deja vacía la que no quieras cambiar. Al guardar, E.V. se reinicia.
+            </p>
+            <button class="guardar" id="btGuardar" onclick="guardarClaves()">Guardar y reiniciar</button>
+            <div class="mensaje" id="mensajeClaves"></div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ======================== FUNCIONALIDADES ======================== -->
+      <section id="s-funcionalidades">
+        <div class="cabecera">
+          <span>FUNCIONALIDADES E.V.</span>
+          <button class="leer" id="btEscucharFunc" data-ico="altavoz" title="Escuchar las funcionalidades"></button>
+        </div>
+        <div class="scroll">
+          <p class="nota">Lo que puedo hacer, por voz o en el chat.</p>
+          <div id="cuerpoFunc"></div>
+        </div>
+      </section>
+
+      <!-- ========================= RECORDATORIOS ========================= -->
+      <section id="s-recordatorios">
+        <div class="cabecera"><span>RECORDATORIOS</span></div>
+        <div class="scroll">
+          <p class="nota">
+            Escribe cuándo y qué, como si se lo dijeras a E.V.: «mañana a las 9 subir la tarea»,
+            «el viernes a las 3 de la tarde entregar el proyecto», «en 2 horas llamar a Juan».
+            Si dices el día pero no la hora, avisa a las 8:00. Si no dices cuándo, queda como
+            pendiente sin hora. También puedes pedirlo por voz o en el chat con «recuérdame…».
+          </p>
+          <div class="fila-input">
+            <input type="text" id="inpRec" placeholder="Ej.: mañana a las 9 subir la tarea" maxlength="200">
+            <button class="boton" onclick="agregarRecordatorio()">Añadir</button>
+          </div>
+          <div class="vista-rec" id="vistaRec"></div>
+          <div class="mensaje" id="mensajeRec"></div>
+          <div id="listaRec"></div>
+          <button class="boton" id="btQuitarHechos" onclick="quitarHechos()" style="display:none">Quitar los hechos</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<div id="tarjeta"></div>
+
+<script>
+  const TEMAS = [{"n":"cian","c":"#00f0ff"},{"n":"rosa","c":"#ff2bd6"},{"n":"morado","c":"#b36bff"},{"n":"naranja","c":"#ff8a1f"},{"n":"verde","c":"#2dff9e"}];
+  const IDIOMAS = [["es","español"],["en","inglés"],["fr","francés"],["pt","portugués"],["de","alemán"],["it","italiano"],["ja","japonés"],["ko","coreano"],["zh","chino"]];
+  const SECCION_INICIAL = "chat";
+  const PRIMER_ARRANQUE = false;
+  const FONDO_INICIAL = true;
+  const TITULOS = { chat: "CHAT", ajustes: "AJUSTES", recordatorios: "RECORDATORIOS", funcionalidades: "FUNCIONALIDADES" };
+
+  // ---- Iconos SVG propios (sin internet) ----
+  const ICONOS = {
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.6-.8L3 21l1.9-5.4A8.4 8.4 0 1 1 21 11.5z"/>',
+    ajustes: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    campana: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    mas: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    copiar: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    clip: '<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+    flecha: '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+    globo: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
+    parar: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+    altavoz: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+    editar: '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
+    min: '<line x1="5" y1="12" x2="19" y2="12"/>',
+    max: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
+    restaurar: '<rect x="8" y="4" width="12" height="12" rx="1"/><path d="M4 8v11a1 1 0 0 0 1 1h11"/>',
+    x: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+    panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/>',
+    persona: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    papelera: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    lista: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    documento: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',
+  };
+  function svg(n, t) {
+    t = t || 18;
+    return '<svg viewBox="0 0 24 24" width="' + t + '" height="' + t + '" fill="none" stroke="currentColor" ' +
+           'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
+  }
+  document.querySelectorAll("[data-ico]").forEach(function (e) { e.innerHTML = svg(e.dataset.ico, e.id === "enviar" ? 18 : 18); });
+  document.getElementById("btMin").innerHTML = svg("min", 16);
+  document.getElementById("btMax").innerHTML = svg("max", 16);
+  document.getElementById("btCerrar").innerHTML = svg("x", 16);
+
+  // ---- Navegación entre secciones ----
+  function irA(s) {
+    ["chat", "ajustes", "recordatorios", "funcionalidades"].forEach(function (n) {
+      document.getElementById("s-" + n).classList.toggle("visible", n === s);
+    });
+    document.querySelectorAll(".it[data-s]").forEach(function (b) { b.classList.toggle("on", b.dataset.s === s); });
+    document.querySelectorAll(".it.chat").forEach(function (b) { b.classList.toggle("on", s === "chat" && b.dataset.id === chatActualId); });
+    document.getElementById("tituloSeccion").textContent = " / " + TITULOS[s];
+    if (s === "ajustes") cargarAjustes();
+    if (s === "recordatorios") cargarRecordatorios();
+    if (s === "funcionalidades") cargarFuncionalidades();
+    if (s !== "funcionalidades" && lecturaBtn && lecturaBtn.id === "btEscucharFunc") detenerLecturaUI();
+    if (s === "chat") document.getElementById("entrada").focus();
+  }
+  document.querySelectorAll(".it[data-s]").forEach(function (b) {
+    b.addEventListener("click", function () { irA(b.dataset.s); });
+  });
+
+    // ---- Panel lateral: plegado / asomado (al pasar el puntero) / fijado ----
+  const lateral = document.getElementById("lateral");
+  const btPanel = document.getElementById("btPanel");
+  const zonaHover = document.getElementById("zonaHover");
+  let fijado = false, tCierre = null;
+  function abrirPanel() { clearTimeout(tCierre); lateral.classList.add("abierto"); }
+  function cerrarYa() { if (fijado) return; clearTimeout(tCierre); lateral.classList.remove("abierto"); }
+  function cerrarPronto() { if (fijado) return; clearTimeout(tCierre); tCierre = setTimeout(cerrarYa, 250); }
+  function fijarPanel(v) {
+    fijado = v;
+    clearTimeout(tCierre);
+    lateral.classList.toggle("fijo", v);
+    btPanel.classList.toggle("fijo", v);
+    zonaHover.style.display = v ? "none" : "block";
+    if (!v) lateral.classList.remove("abierto");   // al desfijar vuelve a plegarse
+  }
+  btPanel.addEventListener("click", function () { fijarPanel(!fijado); });
+   // El panel se asoma solo si el puntero se queda un momento (300 ms) sobre el borde o el botón:
+  // pasar de largo, o salir de la ventana por ese lado, ya no lo abre.
+  let tIntento = null;
+  function intentarAbrir() { clearTimeout(tIntento); tIntento = setTimeout(abrirPanel, 300); }
+  function cancelarIntento() { clearTimeout(tIntento); }
+  btPanel.addEventListener("mouseenter", function () { if (!fijado) intentarAbrir(); });
+  btPanel.addEventListener("mouseleave", function () { cancelarIntento(); cerrarPronto(); });
+  zonaHover.addEventListener("mouseenter", intentarAbrir);
+  zonaHover.addEventListener("mouseleave", cancelarIntento);
+  document.documentElement.addEventListener("mouseleave", cancelarIntento);   // el puntero salió de la ventana
+  lateral.addEventListener("mouseenter", function () { clearTimeout(tCierre); });
+  lateral.addEventListener("mouseleave", cerrarPronto);
+  // Elegir algo del panel lo cierra, salvo que esté fijado
+  lateral.addEventListener("click", function (e) { if (e.target.closest(".it")) cerrarYa(); });
+  document.getElementById("itNuevo").addEventListener("click", async function () {
+    await nuevoChat();
+    irA("chat");
+  });
+
+  // ============================== CHAT ==============================
+  let ocupado = false;
+  let paresOk = 0;   // respuestas completadas en este chat (sirve para saber desde dónde se edita)
+  let nivel = "medio";
+
+  ICONOS.chevron = '<polyline points="6 9 12 15 18 9"/>';
+  document.getElementById("icoNivel").innerHTML = svg("chevron", 13);
+  const NOMBRE_NIVEL = { bajo: "Bajo", medio: "Medio", alto: "Alto" };
+  function marcarNivel(n) {
+    nivel = n;
+    document.querySelectorAll(".niv").forEach(function (b) { b.classList.toggle("act", b.dataset.n === n); });
+    document.getElementById("etiquetaNivel").textContent = "Nivel: " + (NOMBRE_NIVEL[n] || n);
+  }
+  function cerrarMenuNivel() {
+    document.getElementById("menuNivel").classList.remove("abierto");
+    document.getElementById("btnNivel").classList.remove("abierto");
+  }
+  document.querySelectorAll(".niv").forEach(function (b) {
+    b.addEventListener("click", function () {
+      marcarNivel(b.dataset.n);
+      cerrarMenuNivel();
+      try { pywebview.api.guardar_nivel_chat(b.dataset.n); } catch (e) {}
+    });
+  });
+  document.getElementById("btnNivel").addEventListener("click", function (e) {
+    e.stopPropagation();
+    const abrir = !document.getElementById("menuNivel").classList.contains("abierto");
+    document.getElementById("menuNivel").classList.toggle("abierto", abrir);
+    this.classList.toggle("abierto", abrir);
+  });
+  document.addEventListener("click", cerrarMenuNivel);
+  marcarNivel("medio");
+
+  let web = false;
+  document.getElementById("icoWeb").innerHTML = svg("globo", 18);
+  function marcarWeb(v) {
+    web = !!v;
+    document.getElementById("btnWeb").classList.toggle("act", web);
+  }
+  document.getElementById("btnWeb").addEventListener("click", function () {
+    marcarWeb(!web);
+    try { pywebview.api.guardar_web_chat(web); } catch (e) {}
+  });
+  let idActual = 0;
+  const cont = document.getElementById("mensajes");
+  const entrada = document.getElementById("entrada");
+
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function inline(s) {
+    return s.replace(/`([^`]+)`/g, "<code>$1</code>")
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function extraerTablas(t, tablas) {
+    const lineas = t.split("\n"), salida = [];
+    const esFila = function (l) { return /^\s*\|.*\|\s*$/.test(l); };
+    let i = 0;
+    while (i < lineas.length) {
+      if (esFila(lineas[i])) {
+        let j = i;
+        while (j < lineas.length && esFila(lineas[j])) j++;
+        const bloque = lineas.slice(i, j);
+        if (bloque.length >= 2 && /^\s*\|?[\s:|-]+\|?\s*$/.test(bloque[1]) && bloque[1].indexOf("-") >= 0) {
+          tablas.push(bloque);
+          salida.push("\u0001" + (tablas.length - 1) + "\u0001");
+          i = j;
+          continue;
+        }
+      }
+      salida.push(lineas[i]);
+      i++;
+    }
+    return salida.join("\n");
+  }
+
+  function tablaHTML(bloque) {
+    const celdas = function (f) {
+      return f.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return inline(esc(c.trim())); });
+    };
+    let h = '<div class="tabla-wrap"><table><thead><tr>';
+    celdas(bloque[0]).forEach(function (c) { h += "<th>" + c + "</th>"; });
+    h += "</tr></thead><tbody>";
+    bloque.slice(2).forEach(function (f) {
+      h += "<tr>";
+      celdas(f).forEach(function (c) { h += "<td>" + c + "</td>"; });
+      h += "</tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
+
+  function md(t) {
+    const codigos = [], tablas = [], mates = [];
+    t = t.replace(/```[\w+-]*\n?([\s\S]*?)```/g, function (m, c) {
+      codigos.push(c.replace(/\n$/, ""));
+      return "\u0000" + (codigos.length - 1) + "\u0000";
+    });
+    t = extraerTablas(t, tablas);
+    t = t.replace(/\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g, function (m) {
+      mates.push(m);
+      return "\n\u0002" + (mates.length - 1) + "\u0002\n";
+    });
+    const lineas = esc(t).split("\n");
+    let out = "", lista = "";
+    const cerrarLista = function () { if (lista) { out += "</" + lista + ">"; lista = ""; } };
+    for (const l of lineas) {
+      const li = l.match(/^\s*(?:[-*\u2022]|(\d+)[.)])\s+(.*)$/);
+      if (li) {
+        const tipo = li[1] ? "ol" : "ul";
+        if (lista !== tipo) { cerrarLista(); out += "<" + tipo + ">"; lista = tipo; }
+        out += "<li>" + inline(li[2]) + "</li>";
+        continue;
+      }
+      cerrarLista();
+      if (!l.trim()) continue;
+      const h = l.match(/^#{1,4}\s+(.*)$/);
+      if (h) { out += '<div class="h">' + inline(h[1]) + "</div>"; continue; }
+      if (/^[\u0000\u0001\u0002]\d+[\u0000\u0001\u0002]$/.test(l.trim())) { out += l.trim(); continue; }
+      out += "<p>" + inline(l) + "</p>";
+    }
+    cerrarLista();
+    return out
+      .replace(/\u0001(\d+)\u0001/g, function (m, i) { return tablaHTML(tablas[+i]); })
+      .replace(/\u0002(\d+)\u0002/g, function (m, i) { return '<div class="mate">' + esc(mates[+i]) + "</div>"; })
+      .replace(/\u0000(\d+)\u0000/g, function (m, i) {
+        return "<pre><code>" + esc(codigos[+i]) + "</code></pre>";
+      });
+  }
+
+  async function copiarTexto(t) {
+    try { await navigator.clipboard.writeText(t); return true; }
+    catch (e) {
+      const a = document.createElement("textarea");
+      a.value = t; a.style.position = "fixed"; a.style.opacity = "0";
+      document.body.appendChild(a); a.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      a.remove();
+      return ok;
+    }
+  }
+
+
+  let nombreUsuario = "";
+  function saludo() {
+    const h = new Date().getHours();
+    const s = h >= 6 && h < 12 ? "Buenos días" : h >= 12 && h < 19 ? "Buenas tardes" : "Buenas noches";
+    return nombreUsuario ? s + ", " + nombreUsuario : s;
+  }
+
+    function reactorSVG() {
+    function usar(id, angulos) {
+      return angulos.map(function (a) {
+        return '<use href="#' + id + '" transform="rotate(' + a + ' 300 300)"/>';
+      }).join("");
+    }
+    const luces = [], bobinas = [], ranuras = [];
+    for (let i = 0; i < 10; i++) { luces.push(18 + 36 * i); bobinas.push(36 * i); }
+    for (let i = 0; i < 28; i++) ranuras.push((6.43 + i * 12.857).toFixed(2));
+    let pulsos = "";
+    luces.forEach(function (a, i) {
+      pulsos += '<g class="rx-p" style="animation-delay:' + (i * 0.14).toFixed(2) + 's" transform="rotate(' + a +
+                ' 300 300)"><use href="#rx-surge"/><use href="#rx-bolt"/></g>';
+    });
+    let tornillos = "";
+    [0, 90, 180, 270].forEach(function (a) {
+      tornillos += '<path d="M300 126V160" stroke="#07090b" stroke-width="3" transform="rotate(' + a + ' 300 300)"/>' +
+        '<g transform="rotate(' + a + ' 300 300)"><circle cx="300" cy="157" r="8" fill="#14191e" stroke="#8795a0" stroke-width="1.5"/>' +
+        '<circle cx="300" cy="157" r="3" fill="#050709"/></g>';
+    });
+    return `<svg viewBox="0 0 600 600" aria-hidden="true"><defs>
+   <linearGradient id="rx-lg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--rx-hondo)"/><stop offset=".5" style="stop-color:var(--rx-claro)"/><stop offset="1" style="stop-color:var(--rx-hondo)"/></linearGradient>
+   <radialGradient id="rx-balls" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a9bcc6"/><stop offset=".45" stop-color="#27323b"/><stop offset="1" stop-color="#04070a"/></radialGradient>
+   <radialGradient id="rx-cores"><stop offset="0" stop-color="#fff"/><stop offset=".55" style="stop-color:var(--rx-blanco)"/><stop offset=".85" style="stop-color:var(--rx-claro)"/><stop offset="1" style="stop-color:var(--rx-hondo)"/></radialGradient>
+   <pattern id="rx-windings" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#06080b"/><path d="M0 1H4" stroke="#5a483a" stroke-width="1.2" opacity=".75"/><path d="M0 2.8H4" stroke="#020304" stroke-width="1.2"/></pattern>
+   <linearGradient id="rx-shades" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".45" stop-color="#9aa6b0" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+   <pattern id="rx-mesh" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0L6 6M6 0L0 6" style="stroke:var(--rx-malla)" stroke-width=".9"/></pattern>
+   <filter id="rx-sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+   <path id="rx-lp" d="M268 31.9A270 270 0 0 1 332 31.9V129A174 174 0 0 0 268 129Z" fill="url(#rx-lg)"/>
+   <path id="rx-surge" d="M268 31.9A270 270 0 0 1 332 31.9V129A174 174 0 0 0 268 129Z" style="fill:var(--rx-blanco)" fill-opacity=".75"/>
+   <path id="rx-bolt" d="M300 34L295 47L305 58L296 71L304 83L297 96L303 108L299 127" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+   <g id="rx-iblock"><path d="M276 126H324L319 142H281Z" style="fill:var(--rx-luz)" stroke="#04101a" stroke-width="4" stroke-linejoin="round"/></g>
+   <g id="rx-slot"><rect x="293" y="144" width="14" height="22" rx="7" style="fill:var(--rx-claro)" stroke="#03101b" stroke-width="2.5"/></g>
+   <g id="rx-coil">
+   <path d="M261 36L269 23H331L339 36L336 129H264Z" fill="#000" opacity=".75" filter="url(#rx-sh)" transform="translate(0 -2)"/>
+   <path d="M261 36L269 23H331L339 36L336 129H264Z" fill="#030609" stroke="#2f4250" stroke-width="2"/>
+   <path d="M262 37L270 24.5H330L338 37" fill="none" stroke="#7d93a3" stroke-opacity=".55" stroke-width="1.2"/>
+   <rect x="272" y="40" width="56" height="74" rx="2" fill="url(#rx-windings)" stroke="#4a5f70" stroke-width="1.6"/>
+   <rect x="272" y="40" width="56" height="74" rx="2" fill="url(#rx-shades)"/>
+   <path d="M274 41.5H326" stroke="#9fb2bf" stroke-opacity=".35"/>
+   <path d="M274 112.5H326" stroke="#000" stroke-opacity=".6"/>
+   <path d="M267 38L274 26H326L333 38" fill="#101923" stroke="#5b6b77" stroke-width="2"/>
+   <path d="M268 116H332L329 129H271Z" fill="#080d14" stroke="#2c4252" stroke-width="2"/>
+   <circle cx="265" cy="38" r="6" fill="url(#rx-balls)"/><circle cx="335" cy="38" r="6" fill="url(#rx-balls)"/>
+   <circle cx="265" cy="122" r="6" fill="url(#rx-balls)"/><circle cx="335" cy="122" r="6" fill="url(#rx-balls)"/>
+   </g></defs>
+   <g class="rx-gl">
+   <circle cx="300" cy="300" r="292" fill="#05090e" style="stroke:var(--cyan)" stroke-opacity=".75" stroke-width="2.5"/>
+   <circle cx="300" cy="300" r="284" fill="none" stroke="#0a1822" stroke-width="3"/>
+   <circle cx="300" cy="300" r="276" fill="#070b10"/>
+   <g class="rx-lz">${usar("rx-lp", luces)}</g>
+   <g class="rx-pf">${pulsos}</g>
+   ${usar("rx-coil", bobinas)}
+   <g class="rx-bloom">${usar("rx-lp", luces)}</g>
+   <circle cx="300" cy="300" r="166" style="fill:var(--rx-fondo)"/>
+   <g class="rx-fl">${usar("rx-iblock", luces)}</g>
+   <circle cx="300" cy="300" r="143" fill="none" stroke="#2b3036" stroke-width="34"/>
+   <circle cx="300" cy="300" r="160" fill="none" stroke="#5b656e" stroke-width="1.6"/>
+   <circle cx="300" cy="300" r="126" fill="none" stroke="#5b656e" stroke-width="1.6"/>
+   <g class="rx-fl">${usar("rx-slot", ranuras)}</g>
+   ${tornillos}
+   <circle cx="300" cy="300" r="125" style="fill:var(--rx-fondo)"/>
+   <g class="rx-fl"><circle cx="300" cy="300" r="121" fill="none" style="stroke:var(--rx-claro)" stroke-width="5"/>
+   <circle cx="300" cy="300" r="113" fill="none" style="stroke:var(--rx-blanco)" stroke-width="4"/></g>
+   <circle cx="300" cy="300" r="104" fill="none" stroke="#02060b" stroke-width="7"/>
+   <g class="rx-fl"><circle cx="300" cy="300" r="97" fill="url(#rx-cores)" style="stroke:var(--rx-claro)" stroke-width="2"/>
+   <circle cx="300" cy="300" r="97" fill="url(#rx-mesh)" opacity=".3"/></g>
+   </g></svg>`;
+  }
+  function mostrarVacio() {
+    if (cont.children.length) return;
+    document.body.classList.remove("chateando");
+    cont.innerHTML = '<div class="vacio"><div class="reactor-wrap">' + reactorSVG() +
+      '<div class="reactor-texto"><div class="saludo">' + esc(saludo()) + '</div>' +
+      '<div class="sub">Escríbele algo a E.V.</div></div></div></div>';
+  }
+
+
+  function sitioDe(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u || "fuente"; }
+  }
+  const tarjeta = document.getElementById("tarjeta");
+  let ocultarT = null;
+  function mostrarTarjeta(pill, items) {
+    clearTimeout(ocultarT);
+    tarjeta.innerHTML = "";
+    items.forEach(function (f) {
+      const it = document.createElement("div");
+      it.className = "it";
+      const s = document.createElement("div"); s.className = "sit"; s.textContent = sitioDe(f.url);
+      const t = document.createElement("div"); t.className = "tit"; t.textContent = f.titulo;
+      it.appendChild(s); it.appendChild(t);
+      it.addEventListener("click", function () { try { pywebview.api.abrir_enlace(f.url); } catch (e) {} });
+      tarjeta.appendChild(it);
+    });
+    tarjeta.style.display = "block";
+    const r = pill.getBoundingClientRect();
+    const x = Math.min(Math.max(8, r.left), window.innerWidth - tarjeta.offsetWidth - 8);
+    let y = r.top - tarjeta.offsetHeight - 6;
+    if (y < 8) y = r.bottom + 6;
+    tarjeta.style.left = x + "px";
+    tarjeta.style.top = y + "px";
+  }
+  function ocultarTarjeta() { ocultarT = setTimeout(function () { tarjeta.style.display = "none"; }, 200); }
+  tarjeta.addEventListener("mouseenter", function () { clearTimeout(ocultarT); });
+  tarjeta.addEventListener("mouseleave", ocultarTarjeta);
+
+  // Cambia las marcas de fuente [1], [2][3] (o 【1】, 【2†source】 que a veces escribe el modelo)
+  // por burbujas. Devuelve {html, total}.
+  function citasABurbujas(html, fuentes) {
+    let total = 0;
+    const partes = html.split(/(<pre>[\s\S]*?<\/pre>)/);  // no toca los bloques de código
+    const salida = partes.map(function (seg, k) {
+      if (k % 2) return seg;
+      return seg.replace(/(?:\s?(?<!\w)[\[【]\d{1,2}(?:†[^\]】]*)?[\]】])+/g, function (m) {
+        const idx = [];
+        Array.from(m.matchAll(/[\[【](\d{1,2})/g)).forEach(function (x) {
+          const i = +x[1] - 1;
+          if (i >= 0 && i < fuentes.length && idx.indexOf(i) < 0) idx.push(i);
+        });
+        if (!idx.length) return m;
+        total++;
+        return (/^\s/.test(m) ? " " : "") + '<span class="cita" data-i="' + idx.join(",") + '">' +
+          esc(sitioDe(fuentes[idx[0]].url)) + (idx.length > 1 ? " +" + (idx.length - 1) : "") + "</span>";
+      });
+    });
+    return { html: salida.join(""), total: total };
+  }
+
+
+
+  function renderMath(el) {
+    if (!el || typeof renderMathInElement !== "function") return;   // sin KaTeX (sin internet) queda como texto
+    try {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false
+      });
+    } catch (e) {}
+  }
+
+  // rol: "usuario" | "ev" | "error". Para "usuario": turno = respuestas completadas antes de este
+  // mensaje, rutas = archivos que llevaba (para poder reenviarlos al editar).
+  function agregar(rol, texto, modelo, archivos, fuentes, turno, rutas) {
+    const v = cont.querySelector(".vacio");
+    if (v) { v.classList.add("saliendo"); setTimeout(function () { v.remove(); }, 550); }
+    document.body.classList.add("chateando");
+    const d = document.createElement("div");
+    d.className = "msg " + rol;
+    if (rol === "ev") {
+      let cuerpo = md(texto), htmlFuentes = "";
+      if (fuentes && fuentes.length) {
+        const r = citasABurbujas(cuerpo, fuentes);
+        cuerpo = r.html;
+        if (!r.total) {  // el modelo no citó nada: se muestra la lista de siempre
+          htmlFuentes = '<div class="fuentes"><span class="fuentes-t">Fuentes</span>' +
+            fuentes.map(function (f, i) {
+              const u = esc(f.url).replace(/"/g, "&quot;");
+              return '<a href="#" data-url="' + u + '" title="' + u + '">[' + (i + 1) + '] ' + esc(f.titulo) + '</a>';
+            }).join("") + '</div>';
+        }
+      }
+      d.innerHTML = '<div class="cuerpo">' + cuerpo + '</div>' + htmlFuentes +
+                    '<button class="copiar" title="Copiar respuesta">' + svg("copiar", 15) + '</button>' +
+                    '<button class="leer" title="Leer un resumen en voz alta">' + svg("altavoz", 15) + '</button>' +
+                    (modelo ? '<span class="modelo">' + modelo + '</span>' : '');
+      d.querySelectorAll(".cita").forEach(function (p) {
+        const items = p.dataset.i.split(",").map(function (n) { return fuentes[+n]; });
+        p.addEventListener("mouseenter", function () { mostrarTarjeta(p, items); });
+        p.addEventListener("mouseleave", ocultarTarjeta);
+        p.addEventListener("click", function () { try { pywebview.api.abrir_enlace(items[0].url); } catch (e) {} });
+      });
+      d.querySelectorAll(".fuentes a").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          try { pywebview.api.abrir_enlace(a.dataset.url); } catch (err) {}
+        });
+      });
+      const bl = d.querySelector(".leer");
+      bl.addEventListener("click", function () { alternarLectura(bl, texto); });
+      const b = d.querySelector(".copiar");
+      b.addEventListener("click", async function () {
+        const ok = await copiarTexto(texto);
+        b.innerHTML = ok ? svg("check", 15) : "No se pudo";
+        setTimeout(function () { b.innerHTML = svg("copiar", 15); }, 1200);
+      });
+      cont.appendChild(d);
+      renderMath(d.querySelector(".cuerpo"));
+    } else if (rol === "usuario") {
+      const t = document.createElement("div");
+      t.className = "txt"; t.textContent = texto;
+      d.appendChild(t);
+      if (archivos && archivos.length) {
+        const l = document.createElement("div");
+        l.className = "adjs";
+        archivos.forEach(function (nom, i) {
+          l.appendChild(tarjetaAdjunto({ nombre: nom, ruta: (rutas || [])[i], ok: true }, null));
+        });
+        d.insertBefore(l, t);
+      }
+      const fila = document.createElement("div");
+      fila.className = "fila-usuario";
+      fila.dataset.turno = String(turno || 0);
+      fila._texto = texto; fila._rutas = rutas || []; fila._nombres = archivos || [];
+      const acc = document.createElement("div");
+      acc.className = "acc-usuario";
+      const bc = document.createElement("button");
+      bc.className = "acc-btn"; bc.title = "Copiar mensaje"; bc.innerHTML = svg("copiar", 14);
+      bc.addEventListener("click", async function () {
+        const ok = await copiarTexto(texto);
+        bc.innerHTML = ok ? svg("check", 14) : "No se pudo";
+        setTimeout(function () { bc.innerHTML = svg("copiar", 14); }, 1200);
+      });
+      const be = document.createElement("button");
+      be.className = "acc-btn"; be.title = "Editar mensaje"; be.innerHTML = svg("editar", 14);
+      be.addEventListener("click", function () { editarMensaje(fila); });
+      acc.appendChild(bc); acc.appendChild(be);
+      fila.appendChild(d); fila.appendChild(acc);
+      cont.appendChild(fila);
+    } else {
+      d.textContent = texto;
+      cont.appendChild(d);
+    }
+    cont.scrollTop = cont.scrollHeight;
+  }
+
+  function mostrarPensando() {
+    const d = document.createElement("div");
+    d.className = "pensando"; d.id = "pensando";
+    d.innerHTML = '<span class="puntos"><i></i><i></i><i></i></span>Pensando… <span class="cancelar" onclick="cancelar()">Cancelar</span>';
+    cont.appendChild(d);
+    cont.scrollTop = cont.scrollHeight;
+  }
+  function quitarPensando() { const p = document.getElementById("pensando"); if (p) p.remove(); }
+
+  function ajustarAlto() {
+    entrada.style.height = "auto";
+    const alto = entrada.scrollHeight + 2;  // +2 por el borde (box-sizing: border-box)
+    entrada.style.height = Math.min(alto, 120) + "px";
+    entrada.style.overflowY = alto > 120 ? "auto" : "hidden";
+  }
+
+  // ============================ VOZ DEL CHAT ============================
+  const PLACEHOLDER = entrada.placeholder;
+  const btnMic = document.getElementById("mic");
+  const MAX_GRABACION = 120;   // segundos (igual que en audio.py)
+  let grabando = false, transcribiendo = false, tGrab = null, segGrab = 0;
+  let lecturaBtn = null;       // botón del altavoz que está leyendo ahora
+
+  function formatoTiempo(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+  async function alternarMic() {
+    if (ocupado || transcribiendo) return;
+    if (!grabando) {
+      await detenerLecturaUI();
+      let r;
+      try { r = await pywebview.api.iniciar_grabacion(); } catch (e) { r = { ok: false, error: "no pude usar el micrófono" }; }
+      if (!r.ok) { agregar("error", "No pude grabar: " + (r.error || "error desconocido")); return; }
+      grabando = true; segGrab = 0;
+      btnMic.classList.add("grabando");
+      btnMic.innerHTML = svg("parar", 18);
+      entrada.placeholder = "Escuchando… 0:00  (clic en el micrófono para parar)";
+      tGrab = setInterval(function () {
+        segGrab++;
+        entrada.placeholder = "Escuchando… " + formatoTiempo(segGrab) + "  (clic en el micrófono para parar)";
+        if (segGrab >= MAX_GRABACION) alternarMic();
+      }, 1000);
+    } else {
+      clearInterval(tGrab);
+      grabando = false; transcribiendo = true;
+      btnMic.classList.remove("grabando");
+      btnMic.innerHTML = svg("mic", 18);
+      entrada.placeholder = "Transcribiendo…";
+      let r;
+      try { r = await pywebview.api.detener_grabacion(); } catch (e) { r = { ok: false, error: "falló la transcripción" }; }
+      transcribiendo = false;
+      entrada.placeholder = PLACEHOLDER;
+      if (!r.ok) agregar("error", "No pude transcribir: " + (r.error || "error desconocido"));
+      else if (!r.texto) agregar("error", "No te escuché, inténtalo de nuevo");
+      else {
+        entrada.value = (entrada.value ? entrada.value.trimEnd() + " " : "") + r.texto;
+        ajustarAlto();
+      }
+      entrada.focus();
+    }
+  }
+
+  async function cancelarMic() {
+    if (!grabando) return;
+    clearInterval(tGrab);
+    grabando = false;
+    btnMic.classList.remove("grabando");
+    btnMic.innerHTML = svg("mic", 18);
+    entrada.placeholder = PLACEHOLDER;
+    try { await pywebview.api.cancelar_grabacion(); } catch (e) {}
+  }
+
+  // ---- Altavoz: lee un resumen corto de una respuesta ----
+  function pintarAltavoz(b, activo) {
+    b.innerHTML = svg(activo ? "parar" : "altavoz", 15);
+    b.classList.toggle("act", activo);
+  }
+  async function detenerLecturaUI() {
+    if (!lecturaBtn) return;
+    const b = lecturaBtn;
+    lecturaBtn = null;
+    pintarAltavoz(b, false);
+    try { await pywebview.api.detener_lectura(); } catch (e) {}
+  }
+  async function alternarLectura(b, texto, resumir) {
+    if (grabando || transcribiendo) return;
+    if (lecturaBtn === b) { await detenerLecturaUI(); return; }   // segundo clic = parar
+    await detenerLecturaUI();                                      // si leía otra, se corta
+    lecturaBtn = b;
+    pintarAltavoz(b, true);
+    let r;
+    try { r = await pywebview.api.leer_respuesta(texto, resumir !== false); } catch (e) { r = { ok: false }; }
+    if (lecturaBtn === b) {                                        // terminó solo (no lo cortaron)
+      lecturaBtn = null;
+      pintarAltavoz(b, false);
+      if (!r.ok) agregar("error", "No pude leer la respuesta en voz alta");
+    }
+  }
+
+  // ============================ ENVIAR / EDITAR ============================
+  async function enviar() {
+    if (ocupado || grabando || transcribiendo) return;
+    const texto = entrada.value.trim();
+    const validos = adjuntos.filter(function (a) { return a.ok; });
+    if (!texto && !validos.length) return;
+    detenerLecturaUI();
+    entrada.value = "";
+    ajustarAlto();
+    const rutas = validos.map(function (a) { return a.ruta; });
+    const nombres = validos.map(function (a) { return a.nombre; });
+    adjuntos = [];
+    dibujarChips();
+    const conCita = citaTexto ? "Sobre este fragmento: «" + citaTexto + "»\n\n" + texto : texto;
+    quitarCita();
+    await procesarEnvio(conCita, rutas, nombres);
+  }
+
+  // Muestra el mensaje, lo manda y pinta la respuesta. Lo usan enviar() y la edición.
+  async function procesarEnvio(texto, rutas, nombres) {
+    agregar("usuario", texto, null, nombres, null, paresOk, rutas);
+    ocupado = true;
+    idActual++;
+    const mio = idActual;
+    mostrarPensando();
+    let r;
+    try { r = await pywebview.api.enviar(texto, mio, nivel, rutas, web); } catch (e) { r = { ok: false }; }
+    if (mio !== idActual) return;
+    quitarPensando();
+    ocupado = false;
+    if (r.ok) { paresOk++; agregar("ev", r.texto, r.modelo, null, r.fuentes); cargarListaChats(); }
+    else agregar("error", "No pude conectarme para responder, inténtalo de nuevo");
+    entrada.focus();
+  }
+
+  function cancelar() {
+    if (!ocupado) return;
+    pywebview.api.cancelar(idActual);
+    idActual++;
+    quitarPensando();
+    ocupado = false;
+    agregar("error", "Cancelado");
+    entrada.focus();
+  }
+
+  // Editar un mensaje ya enviado: se corta lo que se esté respondiendo, se abre el
+  // texto para modificarlo y, al enviarlo, se borra desde ahí hacia abajo y se vuelve a preguntar.
+  function editarMensaje(fila) {
+    if (grabando || transcribiendo) return;
+    if (fila.querySelector(".editor")) return;
+    if (ocupado) cancelar();
+    const burbuja = fila.querySelector(".msg.usuario");
+    const acc = fila.querySelector(".acc-usuario");
+    burbuja.style.display = "none"; acc.style.display = "none";
+
+    const ed = document.createElement("div");
+    ed.className = "editor";
+    const ta = document.createElement("textarea");
+    ta.value = fila._texto;
+    const botones = document.createElement("div");
+    botones.className = "botones";
+    const bCancelar = document.createElement("button");
+    bCancelar.className = "boton"; bCancelar.textContent = "Cancelar";
+    const bEnviar = document.createElement("button");
+    bEnviar.className = "boton prim"; bEnviar.textContent = "Enviar";
+    botones.appendChild(bCancelar); botones.appendChild(bEnviar);
+    ed.appendChild(ta); ed.appendChild(botones);
+    fila.appendChild(ed);
+
+    const cerrar = function () { ed.remove(); burbuja.style.display = ""; acc.style.display = ""; };
+    bCancelar.addEventListener("click", cerrar);
+    bEnviar.addEventListener("click", function () {
+      const nuevo = ta.value.trim();
+      if (!nuevo && !fila._rutas.length) return;
+      reenviarEditado(fila, nuevo);
+    });
+    ta.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); bEnviar.click(); }
+      else if (e.key === "Escape") { cerrar(); }
+    });
+    cont.scrollTop = cont.scrollHeight;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+
+  async function reenviarEditado(fila, nuevoTexto) {
+    const turno = +fila.dataset.turno;
+    const rutas = fila._rutas, nombres = fila._nombres;
+    await detenerLecturaUI();
+    while (fila.nextSibling) fila.nextSibling.remove();   // todo lo que vino después
+    fila.remove();
+    try { await pywebview.api.recortar_historial(turno); } catch (e) {}
+    paresOk = turno;
+    await procesarEnvio(nuevoTexto, rutas, nombres);
+  }
+
+
+  /* ---------- Seleccionar texto: Copiar / Responder ---------- */
+  let citaTexto = "", textoSel = "";
+  const barraSel = document.createElement("div");
+  barraSel.id = "barraSel";
+  barraSel.innerHTML = '<button id="selCopiar">Copiar</button><button id="selResponder">Responder</button>';
+  document.body.appendChild(barraSel);
+
+  function ocultarBarraSel() { barraSel.style.display = "none"; }
+  function mostrarBarraSel() {
+    const s = window.getSelection();
+    const t = s ? s.toString().trim() : "";
+    if (!t || !s.anchorNode || !cont.contains(s.anchorNode)) { ocultarBarraSel(); return; }
+    textoSel = t;
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    barraSel.style.display = "flex";
+    const w = barraSel.offsetWidth, h = barraSel.offsetHeight;
+    let y = r.top - h - 6;
+    if (y < 8) y = r.bottom + 6;
+    const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    barraSel.style.left = x + "px";
+    barraSel.style.top = y + "px";
+  }
+  cont.addEventListener("mouseup", function () { setTimeout(mostrarBarraSel, 10); });
+  document.addEventListener("mousedown", function (e) { if (!barraSel.contains(e.target)) ocultarBarraSel(); });
+  barraSel.addEventListener("mousedown", function (e) { e.preventDefault(); });   // no pierde la selección al pulsar
+
+  function pintarCita() {
+    const c = document.getElementById("citaActiva");
+    c.classList.toggle("hay", !!citaTexto);
+    c.innerHTML = "";
+    if (!citaTexto) return;
+    const t = document.createElement("span");
+    t.textContent = "Responder a: «" + citaTexto.replace(/\s+/g, " ") + "»";
+    const x = document.createElement("span");
+    x.className = "x"; x.title = "Quitar"; x.innerHTML = svg("x", 12);
+    x.addEventListener("click", quitarCita);
+    c.appendChild(t); c.appendChild(x);
+  }
+  function quitarCita() { citaTexto = ""; pintarCita(); }
+
+  document.getElementById("selCopiar").addEventListener("click", async function () {
+    await copiarTexto(textoSel);
+    window.getSelection().removeAllRanges();
+    ocultarBarraSel();
+  });
+  document.getElementById("selResponder").addEventListener("click", function () {
+    citaTexto = textoSel.length > 600 ? textoSel.slice(0, 600) + "…" : textoSel;
+    window.getSelection().removeAllRanges();
+    ocultarBarraSel();
+    pintarCita();
+    entrada.focus();
+  });
+
+
+  // ---- Archivos adjuntos ----
+  let adjuntos = [];   // {ruta, nombre, tamano, tipo, ok, motivo}
+  const MAX_ADJ = 5;
+  function pesoLegible(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return Math.round(b / 1024) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+  }
+
+  const EXT_IMG = /\.(png|jpe?g|gif|webp|bmp)$/i;
+  const cacheMini = {};
+  // a = {nombre, ruta, tamano, ok, motivo}. alQuitar = null en los mensajes ya enviados.
+  function tarjetaAdjunto(a, alQuitar) {
+    const esImg = a.ok !== false && EXT_IMG.test(a.nombre || "");
+    const d = document.createElement("div");
+    d.className = "adj" + (esImg ? " img" : "") + (a.ok === false ? " error" : "");
+    const ico = document.createElement("div");
+    ico.className = "adj-ico"; ico.innerHTML = svg("documento", 20);
+    d.appendChild(ico);
+    if (esImg) {
+      d.title = a.nombre;
+      if (a.ruta) {
+        const poner = function (u) { if (u) { ico.innerHTML = ""; ico.style.backgroundImage = 'url("' + u + '")'; } };
+        if (cacheMini[a.ruta]) poner(cacheMini[a.ruta]);
+        else {
+          try {
+            pywebview.api.miniatura(a.ruta).then(function (u) { cacheMini[a.ruta] = u; poner(u); }).catch(function () {});
+          } catch (e) {}
+        }
+      }
+    } else {
+      const t = document.createElement("div"); t.className = "adj-txt";
+      const nom = document.createElement("div"); nom.className = "adj-nom"; nom.textContent = a.nombre;
+      nom.title = a.ok === false ? a.nombre + " — " + a.motivo : a.nombre;
+      const ext = ((a.nombre || "").split(".").pop() || "").toUpperCase();
+      const info = document.createElement("div"); info.className = "adj-info";
+      info.textContent = a.ok === false ? a.motivo : ext + (a.tamano ? " · " + pesoLegible(a.tamano) : "");
+      t.appendChild(nom); t.appendChild(info); d.appendChild(t);
+    }
+    if (alQuitar) {
+      const x = document.createElement("span");
+      x.className = "x"; x.title = "Quitar"; x.innerHTML = svg("x", 12);
+      x.addEventListener("click", alQuitar);
+      d.appendChild(x);
+    }
+    return d;
+  }
+  function dibujarChips() {
+    const c = document.getElementById("chips");
+    c.innerHTML = "";
+    c.classList.toggle("hay", adjuntos.length > 0);
+    adjuntos.forEach(function (a, i) {
+      c.appendChild(tarjetaAdjunto(a, function () { adjuntos.splice(i, 1); dibujarChips(); }));
+    });
+  }
+  async function elegirArchivos() {
+    if (ocupado) return;
+    let nuevos = [];
+    try { nuevos = await pywebview.api.elegir_archivos(); } catch (e) { nuevos = []; }
+    for (const n of (nuevos || [])) {
+      if (!adjuntos.some(function (a) { return a.ruta === n.ruta; })) adjuntos.push(n);
+    }
+    if (adjuntos.length > MAX_ADJ) {
+      adjuntos = adjuntos.slice(0, MAX_ADJ);
+      agregar("error", "Solo puedes adjuntar " + MAX_ADJ + " archivos por mensaje");
+    }
+    dibujarChips();
+    entrada.focus();
+  }
+
+  // ---- Chats anteriores (panel lateral) ----
+  const listaChats = document.getElementById("listaChats");
+  let chatActualId = null;
+
+  async function cargarListaChats() {
+    let r;
+    try { r = await pywebview.api.listar_chats(); } catch (e) { return; }
+    chatActualId = r.actual;
+    listaChats.innerHTML = "";
+    if (!r.chats.length) {
+      listaChats.innerHTML = '<p class="nota" style="padding:0 10px">Aquí aparecerán tus chats.</p>';
+      return;
+    }
+    r.chats.forEach(function (c) { listaChats.appendChild(filaChat(c)); });
+  }
+
+  function filaChat(c) {
+    const fila = document.createElement("div");
+    fila.className = "it chat" + (c.id === chatActualId ? " on" : "");
+    fila.dataset.id = c.id;
+    fila.title = c.titulo;
+    const tit = document.createElement("span");
+    tit.className = "chat-tit"; tit.textContent = c.titulo;
+    const acc = document.createElement("span");
+    acc.className = "acc-chat";
+    const bR = document.createElement("button");
+    bR.className = "acc-btn"; bR.title = "Renombrar"; bR.innerHTML = svg("editar", 13);
+    const bB = document.createElement("button");
+    bB.className = "acc-btn"; bB.title = "Borrar"; bB.innerHTML = svg("papelera", 13);
+    acc.appendChild(bR); acc.appendChild(bB);
+    fila.appendChild(tit); fila.appendChild(acc);
+
+    fila.addEventListener("click", function () { abrirChat(c.id); });
+    bR.addEventListener("click", function (e) { e.stopPropagation(); renombrarChat(fila, tit, c); });
+
+    // Borrar pide un segundo clic para confirmar (se desarma solo a los 3 segundos)
+    let armado = false, tBorrar = null;
+    bB.addEventListener("click", async function (e) {
+      e.stopPropagation();
+      if (!armado) {
+        armado = true;
+        bB.textContent = "¿Borrar?"; bB.style.color = "#ff6b6b";
+        tBorrar = setTimeout(function () {
+          armado = false; bB.innerHTML = svg("papelera", 13); bB.style.color = "";
+        }, 3000);
+        return;
+      }
+      clearTimeout(tBorrar);
+      let r;
+      try { r = await pywebview.api.borrar_chat(c.id); } catch (err) { r = { ok: false }; }
+      if (r.ok && r.era_actual) await nuevoChat();
+      await cargarListaChats();
+    });
+    return fila;
+  }
+
+  function renombrarChat(fila, tit, c) {
+    fila.classList.add("editando");
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.value = c.titulo; inp.maxLength = 60;
+    inp.style.cssText = "flex:1;min-width:0;padding:2px 6px;font-size:12px";
+    fila.replaceChild(inp, tit);
+    inp.focus(); inp.select();
+    let hecho = false;
+    async function terminar(guardar) {
+      if (hecho) return;
+      hecho = true;
+      const nuevo = inp.value.trim();
+      if (guardar && nuevo && nuevo !== c.titulo) {
+        try { await pywebview.api.renombrar_chat(c.id, nuevo); } catch (e) {}
+      }
+      await cargarListaChats();
+    }
+    inp.addEventListener("click", function (e) { e.stopPropagation(); });
+    inp.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") terminar(true);
+      else if (e.key === "Escape") terminar(false);
+    });
+    inp.addEventListener("blur", function () { terminar(true); });
+  }
+
+  async function abrirChat(id) {
+    if (id === chatActualId && document.getElementById("s-chat").classList.contains("visible")) return;
+    await cancelarMic();
+    await detenerLecturaUI();
+    adjuntos = [];
+    dibujarChips();
+    let r;
+    try { r = await pywebview.api.abrir_chat(id); } catch (e) { r = { ok: false }; }
+    if (!r.ok) { await cargarListaChats(); return; }
+    idActual++;
+    ocupado = false;
+    cont.innerHTML = "";
+    const h = await pywebview.api.obtener_historial();
+    for (const m of h) agregar(m.rol, m.texto, null, null, null, m.turno);
+    paresOk = h.length ? h[h.length - 1].turno + 1 : 0;
+    irA("chat");
+    await cargarListaChats();
+  }
+
+  async function nuevoChat() {
+    await cancelarMic();
+    await detenerLecturaUI();
+    adjuntos = [];
+    dibujarChips();
+    await pywebview.api.nuevo_chat();
+    idActual++;
+    ocupado = false;
+    paresOk = 0;
+    cont.innerHTML = "";
+    mostrarVacio();
+    cargarListaChats();
+    entrada.focus();
+  }
+
+  entrada.addEventListener("input", ajustarAlto);
+  entrada.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); }
+  });
+
+
+  // ============================= PERFILES =============================
+  const btPerfil = document.getElementById("btPerfil");
+  const menuPerfil = document.getElementById("menuPerfil");
+
+  async function cargarPerfiles() {
+    let r;
+    try { r = await pywebview.api.listar_perfiles(); } catch (e) { return null; }
+    const act = r.perfiles.find(function (p) { return p.activo; });
+    document.getElementById("nombrePerfil").textContent = act ? act.nombre : "Perfil";
+    return r;
+  }
+
+  function cerrarMenuPerfil() {
+    menuPerfil.classList.remove("abierto");
+    btPerfil.classList.remove("abierto");
+  }
+
+  async function alternarMenuPerfil(ev) {
+    if (ev) ev.stopPropagation();
+    if (menuPerfil.classList.contains("abierto")) { cerrarMenuPerfil(); return; }
+    const r = await cargarPerfiles();
+    if (!r) return;
+    menuPerfil.innerHTML = "";
+    r.perfiles.forEach(function (p) {
+      const fila = document.createElement("div");
+      fila.className = "perfil" + (p.activo ? " on" : "");
+      const ico = document.createElement("span");
+      ico.innerHTML = svg(p.activo ? "check" : "persona", 14);
+      const tx = document.createElement("span");
+      tx.textContent = p.nombre;
+      fila.appendChild(ico); fila.appendChild(tx);
+      fila.addEventListener("click", function () { if (!p.activo) cambiarPerfil(p.id); });
+      menuPerfil.appendChild(fila);
+    });
+    const nuevo = document.createElement("div");
+    nuevo.className = "nuevo-perfil";
+    nuevo.innerHTML = '<input type="text" id="inpPerfilNuevo" placeholder="Nuevo perfil" maxlength="30">' +
+                      '<button class="boton" id="btCrearPerfil">Crear</button>';
+    menuPerfil.appendChild(nuevo);
+    const aviso = document.createElement("div");
+    aviso.id = "avisoPerfil";
+    menuPerfil.appendChild(aviso);
+    const inp = document.getElementById("inpPerfilNuevo");
+    document.getElementById("btCrearPerfil").addEventListener("click", function () { crearPerfil(inp.value); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") crearPerfil(inp.value); });
+    menuPerfil.classList.add("abierto");
+    btPerfil.classList.add("abierto");
+  }
+  menuPerfil.addEventListener("click", function (e) { e.stopPropagation(); });
+  document.addEventListener("click", cerrarMenuPerfil);
+
+  // Deja la pantalla como un chat recién abierto, con los datos del perfil nuevo.
+  async function aplicarPerfil(r) {
+    nombreUsuario = r.nombre || "";
+    adjuntos = [];
+    dibujarChips();
+    idActual++;
+    ocupado = false;
+    paresOk = 0;
+    cont.innerHTML = "";
+    document.getElementById("panelMemoria").classList.remove("abierto");
+    marcarNivel(r.nivel);
+    marcarWeb(r.web);
+    marcarColor(r.tema);
+    selIdioma.value = r.idioma;
+    document.getElementById("chkFondo").checked = r.fondo !== false;
+    activarFondo(r.fondo !== false);
+    mostrarVacio();
+    cargarListaChats();
+    cargarPerfiles();
+    editandoRec = false;
+    cargarRecordatorios();
+    irA("chat");
+  }
+
+  async function cambiarPerfil(id) {
+    cerrarMenuPerfil();
+    await cancelarMic();
+    await detenerLecturaUI();
+    let r;
+    try { r = await pywebview.api.cambiar_perfil(id); } catch (e) { r = { ok: false }; }
+    if (r.ok) await aplicarPerfil(r);
+  }
+
+  async function crearPerfil(nombre) {
+    const aviso = document.getElementById("avisoPerfil");
+    nombre = (nombre || "").trim();
+    if (!nombre) { aviso.textContent = "Escribe un nombre"; return; }
+    await cancelarMic();
+    await detenerLecturaUI();
+    let r;
+    try { r = await pywebview.api.crear_perfil(nombre); } catch (e) { r = { ok: false, motivo: "error" }; }
+    if (!r.ok) {
+      aviso.textContent = { repetido: "Ya existe un perfil con ese nombre", lleno: "Máximo 8 perfiles",
+                            vacio: "Escribe un nombre" }[r.motivo] || "No pude crearlo; revisa la consola";
+      return;
+    }
+    cerrarMenuPerfil();
+    await aplicarPerfil(r);
+  }
+
+  // Lo llama Python cuando el perfil se cambia por voz: deja la ventana como si se hubiera usado el botón.
+  async function perfilCambiadoPorVoz(r) {
+    try {
+      await cancelarMic();
+      await detenerLecturaUI();
+      r.nivel = await pywebview.api.obtener_nivel_chat();
+      r.web = await pywebview.api.obtener_web_chat();
+      await aplicarPerfil(r);
+    } catch (e) { console.error(e); }
+  }
+
+
+  // ============================= AJUSTES =============================
+  const contSw = document.getElementById("swatches");
+  TEMAS.forEach(function (t) {
+    const b = document.createElement("button");
+    b.className = "sw"; b.dataset.n = t.n; b.title = t.n;
+    b.style.background = t.c;
+    b.addEventListener("click", async function () {
+      const ok = await pywebview.api.cambiar_color(t.n);
+      if (ok) marcarColor(t.n);
+    });
+    contSw.appendChild(b);
+  });
+  function marcarColor(n) {
+    contSw.querySelectorAll(".sw").forEach(function (b) { b.classList.toggle("sel", b.dataset.n === n); });
+  }
+
+  const selIdioma = document.getElementById("selIdioma");
+  IDIOMAS.forEach(function (p) {
+    const o = document.createElement("option");
+    o.value = p[0]; o.textContent = p[1].charAt(0).toUpperCase() + p[1].slice(1);
+    selIdioma.appendChild(o);
+  });
+  selIdioma.addEventListener("change", function () { pywebview.api.cambiar_idioma(selIdioma.value); });
+
+  async function cargarAjustes() {
+    try {
+      const a = await pywebview.api.obtener_ajustes();
+      marcarColor(a.tema);
+      selIdioma.value = a.idioma;
+      document.getElementById("chkFondo").checked = a.fondo !== false;
+      document.getElementById("inpNombre").value = nombreUsuario;
+    } catch (e) {}
+  }
+
+  document.getElementById("inpNombre").addEventListener("change", async function () {
+    nombreUsuario = this.value.trim();
+    try { await pywebview.api.guardar_nombre(nombreUsuario); } catch (e) {}
+    cargarPerfiles();
+    if (cont.querySelector(".vacio")) { cont.innerHTML = ""; mostrarVacio(); }
+  });
+
+
+  /* ---------- Memoria de E.V. ---------- */
+  function alternarMemoria() {
+    const p = document.getElementById("panelMemoria");
+    p.classList.toggle("abierto");
+    if (p.classList.contains("abierto")) cargarMemoria();
+  }
+
+  function avisoMemoria(texto, ok) {
+    const m = document.getElementById("mensajeMemoria");
+    m.textContent = texto;
+    m.className = "mensaje " + (ok ? "ok" : "error");
+  }
+
+  async function cargarMemoria() {
+    const lista = document.getElementById("listaMemoria");
+    try {
+      const r = await pywebview.api.listar_memoria();
+      if (!r.datos.length) {
+        lista.innerHTML = '<div class="vacio-mem">Todavía no hay nada guardado.</div>';
+        return;
+      }
+      lista.innerHTML = "";
+      r.datos.forEach(function (d) {
+        const fila = document.createElement("div");
+        fila.className = "dato";
+        fila.innerHTML = "<span>" + esc(d.texto) + "</span>";
+        const b = document.createElement("button");
+        b.textContent = "×";
+        b.title = "Olvidar este dato";
+        b.addEventListener("click", async function () {
+          await pywebview.api.borrar_memoria(d.id);
+          cargarMemoria();
+        });
+        fila.appendChild(b);
+        lista.appendChild(fila);
+      });
+    } catch (e) {}
+  }
+
+  async function agregarMemoria() {
+    const inp = document.getElementById("inpMemoria");
+    const texto = inp.value.trim();
+    if (!texto) return;
+    const r = await pywebview.api.agregar_memoria(texto);
+    const msgs = {
+      ok: "Guardado.",
+      repetido: "Eso ya estaba guardado.",
+      lleno: "La memoria está llena: borra algún dato primero.",
+      largo: "Es muy largo: dilo en una frase corta.",
+      vacio: "Escribe algo.",
+    };
+    avisoMemoria(msgs[r.resultado] || "No pude guardarlo.", r.resultado === "ok");
+    if (r.resultado === "ok") { inp.value = ""; cargarMemoria(); }
+  }
+
+  let _vaciarEn = 0;
+  async function vaciarMemoria() {
+    const bt = document.getElementById("btVaciarMemoria");
+    if (!_vaciarEn) {
+      bt.textContent = "¿Seguro? Pulsa otra vez para vaciar";
+      _vaciarEn = setTimeout(function () { _vaciarEn = 0; bt.textContent = "Vaciar toda la memoria"; }, 4000);
+      return;
+    }
+    clearTimeout(_vaciarEn);
+    _vaciarEn = 0;
+    bt.textContent = "Vaciar toda la memoria";
+    await pywebview.api.vaciar_memoria();
+    avisoMemoria("Memoria vaciada.", true);
+    cargarMemoria();
+  }
+
+  document.getElementById("inpMemoria").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") agregarMemoria();
+  });
+
+    /* ---------- Recordatorios ---------- */
+  const GRUPOS_REC = [
+    ["vencidos", "Ya vencieron"], ["hoy", "Hoy"], ["manana", "Mañana"], ["semana", "Esta semana"],
+    ["despues", "Más adelante"], ["sinhora", "Sin hora"], ["hechos", "Hechos"]
+  ];
+  let editandoRec = false;     // mientras se edita una fila, la lista no se vuelve a dibujar
+  let hechosAbiertos = false;
+  let tVista = null;
+
+  function avisoRec(texto, ok) {
+    const m = document.getElementById("mensajeRec");
+    m.textContent = texto;
+    m.className = "mensaje " + (ok ? "ok" : "error");
+  }
+
+  function ponerInsignia(n) {
+    const b = document.getElementById("badgeRec");
+    const p = document.getElementById("puntoPanel");
+    b.textContent = n > 9 ? "9+" : String(n);
+    b.style.display = n > 0 ? "inline-block" : "none";
+    p.style.display = n > 0 ? "block" : "none";
+  }
+
+  async function actualizarInsignia() {
+    try {
+      const r = await pywebview.api.contar_recordatorios();
+      ponerInsignia(r.vencidos);
+    } catch (e) {}
+  }
+
+  function botonRec(clase, texto, titulo, fn) {
+    const b = document.createElement("button");
+    b.className = clase;
+    b.textContent = texto;
+    b.title = titulo;
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  function alternarPosponer(fila, d) {
+    const previo = fila.querySelector(".extra");
+    if (previo) { previo.remove(); return; }
+    const extra = document.createElement("div");
+    extra.className = "extra";
+    [["10m", "+10 min"], ["1h", "+1 hora"], ["manana", "Mañana"]].forEach(function (o) {
+      extra.appendChild(botonRec("chip", o[1], "Posponer: " + o[1], async function () {
+        await pywebview.api.posponer_recordatorio(d.id, o[0]);
+        cargarRecordatorios();
+      }));
+    });
+    fila.appendChild(extra);
+  }
+
+  function abrirEdicion(fila, d) {
+    editandoRec = true;
+    fila.innerHTML = "";
+    fila.className = "rec";
+    const extra = document.createElement("div");
+    extra.className = "extra";
+    extra.style.paddingLeft = "0";
+    const t = document.createElement("input");
+    t.type = "text";
+    t.className = "e-texto";
+    t.maxLength = 200;
+    t.value = d.texto;
+    const c = document.createElement("input");
+    c.type = "datetime-local";
+    c.value = d.iso || "";
+    c.title = "Deja la fecha vacía para dejarlo como pendiente sin hora";
+    extra.appendChild(t);
+    extra.appendChild(c);
+    extra.appendChild(botonRec("boton", "Guardar", "Guardar cambios", async function () {
+      const r = await pywebview.api.editar_recordatorio(d.id, t.value, c.value);
+      if (r.ok) { editandoRec = false; avisoRec("", true); cargarRecordatorios(); }
+      else avisoRec(r.mensaje, false);
+    }));
+    extra.appendChild(botonRec("boton", "Cancelar", "Descartar los cambios", function () {
+      editandoRec = false;
+      avisoRec("", true);
+      cargarRecordatorios();
+    }));
+    fila.appendChild(extra);
+    t.focus();
+  }
+
+  function filaRec(d) {
+    const fila = document.createElement("div");
+    fila.className = "rec" + (d.hecho ? " hecho" : "") + (d.vencido ? " vencido" : "") + (d.avisado ? " avisado" : "");
+    fila.appendChild(botonRec("chk", d.hecho ? "✓" : "",
+      d.hecho ? "Marcar como pendiente" : "Marcar como hecho", async function () {
+        await pywebview.api.marcar_recordatorio(d.id, !d.hecho);
+        cargarRecordatorios();
+      }));
+    const txt = document.createElement("span");
+    txt.className = "txt";
+    txt.textContent = d.texto;
+    fila.appendChild(txt);
+    if (d.avisado) {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "avisado";
+      fila.appendChild(tag);
+    }
+    if (d.programada) {
+      const prog = document.createElement("span");
+      prog.className = "tag";
+      prog.textContent = "⚡ acción";
+      prog.title = "Hará esto solo a su hora";
+      fila.appendChild(prog);
+    }
+    const cuando = document.createElement("span");
+    cuando.className = "cuando";
+    cuando.textContent = d.cuando || "sin hora";
+    fila.appendChild(cuando);
+    if (!d.hecho) {
+      if (d.iso) fila.appendChild(botonRec("acc", "⏱", "Posponer", function () { alternarPosponer(fila, d); }));
+      fila.appendChild(botonRec("acc", "✎", "Editar", function () { abrirEdicion(fila, d); }));
+    }
+    fila.appendChild(botonRec("acc borrar", "×", "Borrar", async function () {
+      await pywebview.api.borrar_recordatorio(d.id);
+      cargarRecordatorios();
+    }));
+    return fila;
+  }
+
+  async function cargarRecordatorios() {
+    const lista = document.getElementById("listaRec");
+    if (!lista) return;
+    let r;
+    try { r = await pywebview.api.listar_recordatorios(); } catch (e) { return; }
+    ponerInsignia(r.vencidos);
+    if (editandoRec) return;       // no pisar lo que se está editando
+    lista.innerHTML = "";
+    if (!r.items.length) {
+      lista.innerHTML = '<div class="vacio-mem">No tienes recordatorios. Prueba con «mañana a las 9 subir la tarea».</div>';
+    }
+    GRUPOS_REC.forEach(function (g) {
+      const items = r.items.filter(function (d) { return d.grupo === g[0]; });
+      if (!items.length) return;
+      const cab = document.createElement("div");
+      cab.className = "rec-grupo" + (g[0] === "vencidos" ? " venc" : "") + (g[0] === "hechos" ? " plegable" : "");
+      cab.innerHTML = "<span>" + g[1] + "</span><span class=\"n\">" + items.length + "</span>" +
+        (g[0] === "hechos" ? "<span class=\"n\">" + (hechosAbiertos ? "▾" : "▸") + "</span>" : "");
+      if (g[0] === "hechos") {
+        cab.addEventListener("click", function () { hechosAbiertos = !hechosAbiertos; cargarRecordatorios(); });
+      }
+      lista.appendChild(cab);
+      if (g[0] === "hechos" && !hechosAbiertos) return;
+      items.forEach(function (d) { lista.appendChild(filaRec(d)); });
+    });
+    document.getElementById("btQuitarHechos").style.display =
+      (hechosAbiertos && r.items.some(function (d) { return d.hecho; })) ? "inline-block" : "none";
+  }
+
+  // Vista previa: muestra cómo entendió E.V. lo que se está escribiendo (sin guardar nada ni gastar tokens).
+  async function actualizarVistaRec() {
+    const v = document.getElementById("vistaRec");
+    let r;
+    try { r = await pywebview.api.previsualizar_recordatorio(document.getElementById("inpRec").value); }
+    catch (e) { return; }
+    if (r.estado === "vacio") { v.textContent = ""; v.className = "vista-rec"; }
+    else if (r.estado === "pasado") { v.textContent = "Esa hora ya pasó: " + r.cuando; v.className = "vista-rec mal"; }
+    else if (r.estado === "sinhora") { v.textContent = "→ Sin hora (pendiente) · " + r.texto; v.className = "vista-rec"; }
+    else { v.textContent = "→ " + r.cuando + " · " + r.texto; v.className = "vista-rec ok"; }
+  }
+
+  async function agregarRecordatorio() {
+    const inp = document.getElementById("inpRec");
+    const texto = inp.value.trim();
+    if (!texto) return;
+    const r = await pywebview.api.agregar_recordatorio(texto);
+    avisoRec(r.mensaje, r.ok);
+    if (r.ok) {
+      inp.value = "";
+      document.getElementById("vistaRec").textContent = "";
+      cargarRecordatorios();
+    }
+  }
+
+  async function quitarHechos() {
+    await pywebview.api.quitar_recordatorios_hechos();
+    cargarRecordatorios();
+  }
+
+  document.getElementById("inpRec").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") agregarRecordatorio();
+  });
+  document.getElementById("inpRec").addEventListener("input", function () {
+    clearTimeout(tVista);
+    tVista = setTimeout(actualizarVistaRec, 250);
+  });
+  setInterval(actualizarInsignia, 30000);
+
+
+  /* ---------- Funcionalidades ---------- */
+  let guionFunc = "";
+  async function cargarFuncionalidades() {
+    const cuerpo = document.getElementById("cuerpoFunc");
+    if (cuerpo.dataset.listo) return;        // se dibuja una sola vez
+    let r;
+    try { r = await pywebview.api.obtener_funcionalidades(); } catch (e) { return; }
+    guionFunc = r.guion;
+    cuerpo.innerHTML = "";
+    r.secciones.forEach(function (s) {
+      const f = document.createElement("div");
+      f.className = "func";
+      f.innerHTML = '<span class="func-ico">' + svg(s.icono, 20) + '</span><div>' +
+        '<div class="func-tit">' + esc(s.titulo) + '</div>' +
+        '<div class="func-txt">' + esc(s.texto) + '</div>' +
+        (s.ejemplos ? '<div class="func-ej">' + esc(s.ejemplos) + '</div>' : '') + '</div>';
+      cuerpo.appendChild(f);
+    });
+    const t = document.createElement("div");
+    t.className = "rec-grupo";
+    t.innerHTML = "<span>Niveles del chat</span>";
+    cuerpo.appendChild(t);
+    const g = document.createElement("div");
+    g.className = "func-niveles";
+    r.niveles.forEach(function (n) {
+      const d = document.createElement("div");
+      d.className = "func-nivel";
+      d.innerHTML = '<div class="n">' + esc(n.nombre) + '</div><div class="m">' + esc(n.modelo) +
+                    '</div><div class="u">' + esc(n.uso) + '</div>';
+      g.appendChild(d);
+    });
+    cuerpo.appendChild(g);
+    cuerpo.dataset.listo = "1";
+  }
+  document.getElementById("btEscucharFunc").addEventListener("click", function () {
+    if (guionFunc) alternarLectura(this, guionFunc, false);
+  });
+
+
+  function alternarClaves() { document.getElementById("panelClaves").classList.toggle("abierto"); }
+  function alternarVista(id) {
+    const i = document.getElementById(id);
+    i.type = i.type === "password" ? "text" : "password";
+  }
+
+  async function guardarClaves() {
+    const g = document.getElementById("gemini").value.trim();
+    const t = document.getElementById("tavily").value.trim();
+    const q = document.getElementById("groq").value.trim();
+    const a = document.getElementById("anthropic").value.trim();
+    const msg = document.getElementById("mensajeClaves");
+    const btn = document.getElementById("btGuardar");
+
+    if (PRIMER_ARRANQUE && (!g || !t || !q)) {
+      msg.textContent = "Completa las 3 claves antes de guardar";
+      msg.className = "mensaje error";
+      return;
+    }
+    if (!g && !t && !q && !a) {
+      msg.textContent = "Escribe al menos una clave";
+      msg.className = "mensaje error";
+      return;
+    }
+
+    btn.disabled = true;
+    msg.textContent = "Guardando...";
+    msg.className = "mensaje";
+    const r = await pywebview.api.guardar_claves(g, t, q, a);
+    if (r.ok) {
+      msg.textContent = "Guardado. Reiniciando E.V...";
+      msg.className = "mensaje ok";
+      setTimeout(function () { pywebview.api.reiniciar(); }, 900);
+    } else {
+      btn.disabled = false;
+      msg.textContent = "No se pudo guardar: " + r.error;
+      msg.className = "mensaje error";
+    }
+  }
+
+  // ============================== FONDO ANIMADO ==============================
+  // Puntos con conexiones, el mismo estilo de las ventanas de estado y contenido.
+  // La cantidad de puntos se adapta al tamaño de la ventana (con tope) para que
+  // maximizada no se sature ni pese.
+  const lienzo = document.getElementById("fondo");
+  const ctxFondo = lienzo.getContext("2d");
+  let chispas = [], fondoActivo = false, rafFondo = null;
+
+  function nuevaChispa(alAzar) {
+    return {
+        x: Math.random() * lienzo.width,
+        y: alAzar ? Math.random() * lienzo.height : lienzo.height + 8,
+        vy: 0.2 + Math.random() * 0.5,
+        deriva: (Math.random() - 0.5) * 0.3,
+        radio: 1 + Math.random() * 1.5,
+        fase: Math.random() * 6.28,
+        parpadeo: 0.03 + Math.random() * 0.04
+    };
+  }
+  function ajustarFondo() {
+    lienzo.width = lienzo.parentElement.clientWidth;
+    lienzo.height = lienzo.parentElement.clientHeight;
+    if (lienzo.width > 0 && lienzo.height > 0) {
+      const n = Math.max(25, Math.min(130, Math.round(lienzo.width * lienzo.height / 14000)));
+      chispas = Array.from({ length: n }, function () { return nuevaChispa(true); });
+    }
+  }
+  function cuadroFondo() {
+    if (!fondoActivo) { rafFondo = null; return; }
+    const rgb = getComputedStyle(document.documentElement).getPropertyValue("--cyan-rgb").trim();
+    ctxFondo.clearRect(0, 0, lienzo.width, lienzo.height);
+    chispas.forEach(function (p, i) {
+      p.y -= p.vy;
+      p.x += p.deriva + Math.sin(p.fase) * 0.15;
+      p.fase += p.parpadeo;
+      if (p.y < -8) chispas[i] = nuevaChispa(false);
+      const sube = Math.min(1, Math.max(0, p.y / (lienzo.height * 0.15)));   // solo se apagan en el borde de arriba
+      const brillo = (0.7 + 0.3 * Math.sin(p.fase * 2)) * sube;
+      const g = ctxFondo.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radio * 3.5);
+      g.addColorStop(0, "rgba(" + rgb + "," + (brillo * 0.55) + ")");
+      g.addColorStop(1, "rgba(" + rgb + ",0)");
+      ctxFondo.fillStyle = g;                                                // halo pequeño
+      ctxFondo.beginPath(); ctxFondo.arc(p.x, p.y, p.radio * 3.5, 0, Math.PI * 2); ctxFondo.fill();
+      ctxFondo.fillStyle = "rgba(" + rgb + "," + brillo + ")";               // punto nítido
+      ctxFondo.beginPath(); ctxFondo.arc(p.x, p.y, p.radio, 0, Math.PI * 2); ctxFondo.fill();
+    });
+    rafFondo = requestAnimationFrame(cuadroFondo);
+  }
+  function activarFondo(si) {
+    fondoActivo = si;
+    document.body.classList.toggle("sin-fondo", !si);   // <-- NUEVA: apaga también el pulso del reactor
+    lienzo.style.display = si ? "block" : "none";
+    if (si && !rafFondo) { ajustarFondo(); cuadroFondo(); }
+  }
+  document.getElementById("chkFondo").addEventListener("change", function (e) {
+    activarFondo(e.target.checked);
+    try { pywebview.api.cambiar_fondo(e.target.checked); } catch (err) {}
+  });
+
+  // ============================ MAXIMIZAR / RESTAURAR ============================
+  // El estado se deduce del tamaño de la ventana frente al área útil de la pantalla,
+  // así sirve aunque se maximice de otra forma (Win+Flecha arriba, etc.).
+  function estaMaximizada() {
+    return window.innerWidth >= screen.availWidth - 24 && window.innerHeight >= screen.availHeight - 80;
+  }
+  function marcarMaximizada() {
+    const m = estaMaximizada();
+    document.body.classList.toggle("maxi", m);
+    const b = document.getElementById("btMax");
+    b.innerHTML = svg(m ? "restaurar" : "max", 16);
+    b.title = m ? "Restaurar" : "Maximizar";
+  }
+  async function alternarMaximizar() {
+    try { await pywebview.api.maximizar_o_restaurar(estaMaximizada()); } catch (e) {}
+    setTimeout(marcarMaximizada, 200);
+  }
+  document.querySelector(".titlebar").addEventListener("dblclick", function (e) {
+    if (e.target.closest(".acciones")) return;
+    alternarMaximizar();
+  });
+  let temporizadorResize = null;
+  window.addEventListener("resize", function () {
+    marcarMaximizada();
+    clearTimeout(temporizadorResize);
+    temporizadorResize = setTimeout(function () { if (fondoActivo) ajustarFondo(); }, 150);
+  });
+
+  // ============================== ARRANQUE ==============================
+  mostrarVacio();
+  if (PRIMER_ARRANQUE) {
+    document.body.classList.add("primer");
+    document.getElementById("panelClaves").classList.add("abierto");
+    document.getElementById("btClaves").style.display = "none";
+    document.getElementById("notaClaves").style.display = "none";
+  }
+  irA(SECCION_INICIAL);
+  document.getElementById("chkFondo").checked = FONDO_INICIAL;
+  activarFondo(FONDO_INICIAL);
+  marcarMaximizada();
+
+  window.addEventListener("pywebviewready", async function () {
+    try { marcarNivel(await pywebview.api.obtener_nivel_chat()); } catch (e) {}
+    try { marcarWeb(await pywebview.api.obtener_web_chat()); } catch (e) {}
+    try { nombreUsuario = await pywebview.api.obtener_nombre(); } catch (e) {}
+    const historial = await pywebview.api.obtener_historial();
+    for (const m of historial) agregar(m.rol, m.texto, null, null, null, m.turno);
+    if (historial.length) paresOk = historial[historial.length - 1].turno + 1;
+    if (!historial.length) { cont.innerHTML = ""; mostrarVacio(); }
+    cargarListaChats();
+    cargarPerfiles();
+    cargarRecordatorios();
+    if (SECCION_INICIAL === "ajustes") cargarAjustes();
+    if (SECCION_INICIAL === "funcionalidades") cargarFuncionalidades();
+  });
+</script>
+
+</body>
+</html>
