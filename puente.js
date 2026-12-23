@@ -248,7 +248,7 @@
   };
 
     // Para que colores.js pueda leer y guardar los ajustes
-  window.EV = { ajustes: function () { return ajustes; }, guardar: guardarAjustes };
+  window.EV = { ajustes: function () { return ajustes; }, guardar: guardarAjustes, sb: sb, uid: function () { return usuario.id; } };
   
   // Lo que todavía no existe falla con calma: el HTML ya lo envuelve en try/catch.
   window.pywebview = {
