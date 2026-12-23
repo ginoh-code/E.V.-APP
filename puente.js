@@ -14,13 +14,14 @@
   const IDIOMAS = ["es", "en", "fr", "pt", "de", "it", "ja", "ko", "zh"];
 
   const FUENTES = {
-    clasica:  { nombre: "Clásica",           css: "'Times New Roman', serif",      gf: null },
-    exo:      { nombre: "Futurista suave",   css: "'Exo 2', sans-serif",           gf: "Exo+2:wght@400;700" },
-    rajdhani: { nombre: "Técnica",           css: "'Rajdhani', sans-serif",        gf: "Rajdhani:wght@400;600;700" },
-    inter:    { nombre: "Limpia",            css: "'Inter', sans-serif",           gf: "Inter:wght@400;700" },
-    grotesk:  { nombre: "Moderna",           css: "'Space Grotesk', sans-serif",   gf: "Space+Grotesk:wght@400;700" },
-    mono:     { nombre: "Terminal",          css: "'JetBrains Mono', monospace",   gf: "JetBrains+Mono:wght@400;700" },
-    lora:     { nombre: "Elegante",          css: "'Lora', serif",                 gf: "Lora:wght@400;700" }
+    clasica:  { nombre: "Clásica",                   css: "'Times New Roman', serif",     gf: null },
+    exo:      { nombre: "Futurista suave (Exo 2)",   css: "'Exo 2', sans-serif",          gf: "Exo+2:wght@400;700" },
+    grotesk:  { nombre: "Moderna (Space Grotesk)",   css: "'Space Grotesk', sans-serif",  gf: "Space+Grotesk:wght@400;700" },
+    michroma: { nombre: "Michroma",                  css: "'Michroma', sans-serif",       gf: "Michroma" },
+    orbitron: { nombre: "Orbitron",                  css: "'Orbitron', sans-serif",       gf: "Orbitron:wght@400;700" },
+    audiowide:{ nombre: "Audiowide",                 css: "'Audiowide', sans-serif",      gf: "Audiowide" },
+    mono:     { nombre: "Terminal (JetBrains Mono)", css: "'JetBrains Mono', monospace",  gf: "JetBrains+Mono:wght@400;700" },
+    lora:     { nombre: "Elegante (Lora)",           css: "'Lora', serif",                gf: "Lora:wght@400;700" }
   };
 
   // Solo se descarga la letra que la persona elige, no todas.
