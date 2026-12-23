@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=2"></script>
+<script src="puente.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
+<script src="colores.js?v=1"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -468,6 +470,14 @@
   :root { --fuente: 'Times New Roman', serif; }
   html, body { font-family: var(--fuente); }
   .reactor-texto { font-family: var(--fuente); }
+    /* Personalizar color */
+  .col-pers { display: flex; gap: 10px; }
+  .circ { width: 34px; height: 34px; border-radius: 50%; padding: 0; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.35); }
+  .circ.sel { border-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,.5); }
+  #panelRueda { display: none; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0 16px; }
+  #panelRueda.abierto { display: flex; }
+  #panelRueda .auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cyan-dim); }
 </style>
 </head>
 <body>
@@ -542,6 +552,19 @@
           <div class="fila fila-opcion">
             <span>Color</span>
             <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Personalizar color</span>
+            <div class="col-pers">
+              <button class="circ" id="circPrincipal" title="Color principal"></button>
+              <button class="circ" id="circSecundario" title="Color secundario"></button>
+            </div>
+          </div>
+          <div id="panelRueda">
+            <p class="nota" id="notaRueda"></p>
+            <div id="rueda"></div>
+            <label class="auto"><input type="checkbox" id="chkAuto"> Secundario automático</label>
+            <button class="boton" id="btRestablecer">Volver a los colores de siempre</button>
           </div>
           <div class="fila fila-opcion">
             <span>Letra</span>
