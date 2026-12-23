@@ -247,6 +247,9 @@
     async abrir_enlace(url) { window.open(url, "_blank", "noopener"); }
   };
 
+    // Para que colores.js pueda leer y guardar los ajustes
+  window.EV = { ajustes: function () { return ajustes; }, guardar: guardarAjustes };
+  
   // Lo que todavía no existe falla con calma: el HTML ya lo envuelve en try/catch.
   window.pywebview = {
     api: new Proxy({}, {
@@ -280,6 +283,7 @@
         guardarAjustes({ fuente: selFuente.value });
       });
     }
+    window.dispatchEvent(new Event("ev-listo"));
     window.dispatchEvent(new Event("pywebviewready"));
     if (ajustes.fondo === false) {
       setTimeout(function () {
