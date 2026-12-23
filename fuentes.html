@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galería de letras para E.V.</title>
+<style>
+  :root { --c: #00f0ff; --d: #00a9c4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #000; color: #d8f4ff; font-family: system-ui, sans-serif; }
+  h1 { color: var(--c); font-size: 18px; margin: 0 0 12px; }
+  .barra { display: grid; gap: 10px; margin-bottom: 16px; max-width: 640px; }
+  .barra label { color: var(--d); font-size: 13px; display: grid; gap: 4px; }
+  input[type=text] { padding: 10px; border-radius: 8px; border: 1px solid var(--d); background: #04121a; color: #d8f4ff; font-size: 16px; }
+  button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--c); background: transparent; color: var(--c); font-size: 15px; cursor: pointer; }
+  #aviso { color: #ff8a8a; font-size: 13px; min-height: 18px; }
+  .tarjeta { border: 1px solid rgba(0,240,255,.3); border-radius: 10px; padding: 14px; margin-bottom: 12px; max-width: 900px; }
+  .nombre { color: var(--d); font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: 1px; margin-bottom: 6px; }
+  .titulo { color: var(--c); margin: 0 0 6px; }
+  .texto { margin: 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>Galería de letras para E.V.</h1>
+<div class="barra">
+  <label>Texto de prueba
+    <input type="text" id="muestra" value="Buenas noches, Ginoh. ¿Qué hacemos hoy? Ñandú, áéíóú — 0123456789">
+  </label>
+  <label>Tamaño: <span id="valTam">20</span> px
+    <input type="range" id="tam" min="14" max="40" value="20">
+  </label>
+  <label>Buscar otra letra de Google Fonts (por ejemplo: Syncopate)
+    <input type="text" id="buscar" placeholder="Nombre de la letra">
+  </label>
+  <button id="btnBuscar">Probar esta letra</button>
+  <div id="aviso"></div>
+</div>
+<div id="lista"></div>
+
+<script>
+const LETRAS = [
+  "Michroma", "Orbitron", "Aldrich", "Audiowide", "Electrolize", "Oxanium", "Syncopate",
+  "Rajdhani", "Chakra Petch", "Titillium Web", "Share Tech", "Share Tech Mono", "Saira",
+  "Quantico", "Jura", "Tomorrow", "Exo 2", "Inter", "Space Grotesk", "JetBrains Mono", "Lora"
+];
+
+const lista = document.getElementById("lista");
+const muestra = document.getElementById("muestra");
+const tam = document.getElementById("tam");
+const aviso = document.getElementById("aviso");
+
+function actualizar() {
+  document.getElementById("valTam").textContent = tam.value;
+  document.querySelectorAll(".tarjeta").forEach(function (t) {
+    const p = t.querySelector(".texto");
+    p.textContent = muestra.value;
+    p.style.fontSize = tam.value + "px";
+    t.querySelector(".titulo").style.fontSize = (Number(tam.value) + 8) + "px";
+  });
+}
+muestra.addEventListener("input", actualizar);
+tam.addEventListener("input", actualizar);
+
+function nuevaTarjeta(nombre) {
+  const t = document.createElement("div");
+  t.className = "tarjeta";
+  t.innerHTML = '<div class="nombre"></div><h2 class="titulo">Buenas noches, Ginoh</h2><p class="texto"></p>';
+  t.querySelector(".nombre").textContent = nombre.toUpperCase();
+  t.style.fontFamily = "'" + nombre.replace(/['"\\]/g, "") + "', sans-serif";
+  lista.appendChild(t);
+  actualizar();
+  return t;
+}
+
+function pedir(url) {
+  return new Promise(function (ok, no) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = url;
+    l.onload = ok;
+    l.onerror = function () { l.remove(); no(); };
+    document.head.appendChild(l);
+  });
+}
+
+async function cargarLetra(nombre) {
+  const f = encodeURIComponent(nombre).replace(/%20/g, "+");
+  try { await pedir("https://fonts.googleapis.com/css2?family=" + f + ":wght@400;700&display=swap"); }
+  catch (e) { await pedir("https://fonts.googleapis.com/css2?family=" + f + "&display=swap"); }
+}
+
+LETRAS.forEach(function (n) {
+  const t = nuevaTarjeta(n);
+  cargarLetra(n).catch(function () { t.querySelector(".nombre").textContent += " (no se pudo cargar)"; });
+});
+
+async function buscar() {
+  const n = document.getElementById("buscar").value.trim();
+  if (!n) return;
+  aviso.textContent = "Buscando…";
+  const t = nuevaTarjeta(n);
+  lista.prepend(t);
+  try { await cargarLetra(n); aviso.textContent = ""; }
+  catch (e) { t.remove(); aviso.textContent = "No encontré «" + n + "» en Google Fonts. Revisa cómo se escribe."; }
+}
+document.getElementById("btnBuscar").onclick = buscar;
+document.getElementById("buscar").addEventListener("keydown", function (e) { if (e.key === "Enter") buscar(); });
+</script>
+</body>
+</html>
