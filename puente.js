@@ -4,18 +4,67 @@
   const SUPABASE_KEY = "sb_publishable_UON4crv-qYvyo4hmXsqwAw_noMw13qt";
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  const TEMAS = {
+    cian:    { main: "#00f0ff", dim: "#00a9c4" },
+    rosa:    { main: "#ff2bd6", dim: "#bf1fa0" },
+    morado:  { main: "#b36bff", dim: "#7d3fd6" },
+    naranja: { main: "#ff8a1f", dim: "#c2620f" },
+    verde:   { main: "#2dff9e", dim: "#00b86a" }
+  };
+  const IDIOMAS = ["es", "en", "fr", "pt", "de", "it", "ja", "ko", "zh"];
+
   let chatActual = null;
   let usuario = null;
-  const prefs = { nivel: "medio", web: false }; // por ahora solo en esta pestaña
+  let ajustes = {};
 
   async function sesion() {
     const { data } = await sb.auth.getSession();
     return data.session;
   }
 
+  function cabeceras(s) {
+    return {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + s.access_token
+    };
+  }
+
   function primerNombre() {
     const m = (usuario && usuario.user_metadata) || {};
     return (m.full_name || m.name || "").split(" ")[0] || "";
+  }
+
+  function nombreMostrado() {
+    return ajustes.nombre !== undefined ? ajustes.nombre : primerNombre();
+  }
+
+  function hexARgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(",");
+  }
+
+  function aplicarTema(nombre) {
+    const t = TEMAS[nombre];
+    if (!t) return false;
+    const e = document.documentElement.style;
+    e.setProperty("--cyan", t.main);
+    e.setProperty("--cyan-dim", t.dim);
+    e.setProperty("--cyan-rgb", hexARgb(t.main));
+    return true;
+  }
+
+  async function cargarAjustes() {
+    const { data } = await sb.from("ajustes").select("datos").maybeSingle();
+    ajustes = (data && data.datos) || {};
+  }
+
+  async function guardarAjustes(parche) {
+    Object.assign(ajustes, parche);
+    const { error } = await sb.from("ajustes").upsert({
+      user_id: usuario.id, datos: ajustes, actualizado: new Date().toISOString()
+    });
+    return !error;
   }
 
   const metodos = {
@@ -28,17 +77,17 @@
       try {
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + s.access_token
-          },
-          body: JSON.stringify({ mensaje: texto, chat_id: chatActual })
+          headers: cabeceras(s),
+          body: JSON.stringify({ mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es" })
         });
         const d = await r.json();
         if (d.chat_id) chatActual = d.chat_id;
-        if (!r.ok || !d.respuesta) return { ok: false };
-        return { ok: true, texto: d.respuesta, modelo: "gpt-oss-120b", fuentes: [] };
+        if (r.ok && d.respuesta) {
+          return { ok: true, texto: d.respuesta, modelo: "gpt-oss-120b", fuentes: [] };
+        }
+        // Los avisos útiles (por ejemplo, falta la clave) se muestran como mensaje de E.V.
+        if (d.error) return { ok: true, texto: "⚠️ " + d.error, modelo: "", fuentes: [] };
+        return { ok: false };
       } catch (e) {
         return { ok: false };
       }
@@ -100,15 +149,54 @@
       return { ok: !error, era_actual: eraActual };
     },
 
-    // ---------------- Preferencias y perfil ----------------
-    async obtener_nivel_chat() { return prefs.nivel; },
-    async guardar_nivel_chat(n) { if (["bajo", "medio", "alto"].includes(n)) prefs.nivel = n; },
-    async obtener_web_chat() { return prefs.web; },
-    async guardar_web_chat(a) { prefs.web = !!a; },
-    async obtener_nombre() { return primerNombre(); },
-    async listar_perfiles() {
-      return { perfiles: [{ nombre: primerNombre() || "Perfil", activo: true }] };
+    // ---------------- Ajustes por cuenta ----------------
+    async obtener_ajustes() {
+      return {
+        tema: ajustes.tema || "cian",
+        idioma: ajustes.idioma || "es",
+        fondo: ajustes.fondo !== false
+      };
     },
+    async cambiar_color(n) {
+      if (!aplicarTema(n)) return false;
+      await guardarAjustes({ tema: n });
+      return true;
+    },
+    async cambiar_idioma(c) {
+      if (!IDIOMAS.includes(c)) return false;
+      await guardarAjustes({ idioma: c });
+      return true;
+    },
+    async cambiar_fondo(a) { await guardarAjustes({ fondo: !!a }); },
+    async obtener_nombre() { return nombreMostrado(); },
+    async guardar_nombre(n) { await guardarAjustes({ nombre: (n || "").trim().slice(0, 30) }); },
+    async obtener_nivel_chat() { return ajustes.nivel || "medio"; },
+    async guardar_nivel_chat(n) {
+      if (["bajo", "medio", "alto"].includes(n)) await guardarAjustes({ nivel: n });
+    },
+    async obtener_web_chat() { return !!ajustes.web; },
+    async guardar_web_chat(a) { await guardarAjustes({ web: !!a }); },
+    async listar_perfiles() {
+      return { perfiles: [{ nombre: nombreMostrado() || "Perfil", activo: true }] };
+    },
+
+    // ---------------- Claves de API ----------------
+    async guardar_claves(gemini, tavily, groq, anthropic) {
+      const s = await sesion();
+      if (!s) return { ok: false, error: "Sin sesión" };
+      try {
+        const r = await fetch(SUPABASE_URL + "/functions/v1/claves", {
+          method: "POST",
+          headers: cabeceras(s),
+          body: JSON.stringify({ accion: "guardar", gemini, tavily, groq, anthropic })
+        });
+        const d = await r.json();
+        return r.ok && d.ok ? { ok: true } : { ok: false, error: d.error || "No se pudo guardar" };
+      } catch (e) {
+        return { ok: false, error: "No se pudo conectar" };
+      }
+    },
+    async reiniciar() { location.reload(); },
 
     async abrir_enlace(url) { window.open(url, "_blank", "noopener"); }
   };
@@ -124,16 +212,24 @@
     })
   };
 
-  // Si no hay sesión, a la pantalla de login; si la hay, se le avisa a la interfaz.
+  // Si no hay sesión, al login; si la hay, se cargan los ajustes y se avisa a la interfaz.
   async function arrancar() {
     const s = await sesion();
     if (!s) { location.replace("index.html"); return; }
     usuario = s.user;
+    try { await cargarAjustes(); } catch (e) {}
+    if (ajustes.tema) aplicarTema(ajustes.tema);
     window.dispatchEvent(new Event("pywebviewready"));
+    if (ajustes.fondo === false) {
+      setTimeout(function () {
+        const c = document.getElementById("chkFondo");
+        if (c) { c.checked = false; c.dispatchEvent(new Event("change")); }
+      }, 600);
+    }
   }
   window.addEventListener("load", arrancar);
 
-    // En pantallas angostas, elegir algo del panel lo cierra.
+  // En pantallas angostas, elegir algo del panel lo cierra.
   window.addEventListener("load", function () {
     const lateral = document.getElementById("lateral");
     lateral.addEventListener("click", function (e) {
