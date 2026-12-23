@@ -464,6 +464,10 @@
   @media (hover: none) {
     .it .acc-chat { display: flex; }
   }
+    /* Letra elegible por cada persona */
+  :root { --fuente: 'Times New Roman', serif; }
+  html, body { font-family: var(--fuente); }
+  .reactor-texto { font-family: var(--fuente); }
 </style>
 </head>
 <body>
@@ -538,6 +542,10 @@
           <div class="fila fila-opcion">
             <span>Color</span>
             <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Letra</span>
+            <select id="selFuente"></select>
           </div>
           <div class="fila fila-opcion">
             <span>Idioma de conversación</span>
