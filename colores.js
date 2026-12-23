@@ -45,6 +45,67 @@
     pintarCirculos();
   }
 
+    // Hasta 5 combinaciones de colores guardadas en la cuenta
+  function iniciarPaletas() {
+    const cont = document.getElementById("misColores");
+    if (!cont) return;
+    let paletas = (window.EV.ajustes().paletas || []).slice(0, 5);
+    let quitando = false;
+
+    function guardarPaletas() { window.EV.guardar({ paletas: paletas }); }
+
+    function usar(p) {
+      const auto = document.getElementById("chkAuto");
+      if (auto) auto.checked = false;
+      aplicar(p.main, p.dim);
+      window.EV.guardar({ colorPers: { main: p.main, dim: p.dim } });
+    }
+
+    function pintar() {
+      cont.innerHTML = "";
+      paletas.forEach(function (p, i) {
+        const b = document.createElement("button");
+        b.className = "circ paleta" + (quitando ? " quitando" : "");
+        b.style.background = "linear-gradient(135deg, " + p.main + " 50%, " + p.dim + " 50%)";
+        b.title = quitando ? "Quitar este color" : "Usar este color";
+        b.addEventListener("click", function () {
+          if (quitando) {
+            paletas.splice(i, 1);
+            if (!paletas.length) quitando = false;
+            guardarPaletas();
+            pintar();
+          } else {
+            usar(p);
+          }
+        });
+        cont.appendChild(b);
+      });
+      if (paletas.length < 5 && !quitando) {
+        const m = document.createElement("button");
+        m.className = "circ mas";
+        m.textContent = "+";
+        m.title = "Guardar los colores que tienes ahora";
+        m.addEventListener("click", function () {
+          if (!estado) return;
+          const repetido = paletas.some(function (p) { return p.main === estado.main && p.dim === estado.dim; });
+          if (repetido) return;
+          paletas.push({ main: estado.main, dim: estado.dim });
+          guardarPaletas();
+          pintar();
+        });
+        cont.appendChild(m);
+      }
+      if (paletas.length) {
+        const q = document.createElement("button");
+        q.className = "link-q";
+        q.textContent = quitando ? "Listo" : "Quitar";
+        q.addEventListener("click", function () { quitando = !quitando; pintar(); });
+        cont.appendChild(q);
+      }
+    }
+    pintar();
+  }
+  
   function iniciar() {
     const cp = document.getElementById("circPrincipal");
     const cs = document.getElementById("circSecundario");
@@ -134,5 +195,5 @@
     }
   }
 
-  window.addEventListener("ev-listo", iniciar);
+  window.addEventListener("ev-listo", function () { iniciar(); iniciarPaletas(); });
 })();
