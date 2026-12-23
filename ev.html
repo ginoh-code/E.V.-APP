@@ -460,6 +460,10 @@
   @media (max-width: 820px) {
     #lateral.fijo { position: absolute; box-shadow: 6px 0 18px rgba(0,0,0,.5); }
   }
+    /* En pantallas táctiles no hay "pasar el cursor": los iconos de editar y borrar se ven siempre */
+  @media (hover: none) {
+    .it .acc-chat { display: flex; }
+  }
 </style>
 </head>
 <body>
