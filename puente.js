@@ -13,6 +13,29 @@
   };
   const IDIOMAS = ["es", "en", "fr", "pt", "de", "it", "ja", "ko", "zh"];
 
+  const FUENTES = {
+    clasica:  { nombre: "Clásica",           css: "'Times New Roman', serif",      gf: null },
+    exo:      { nombre: "Futurista suave",   css: "'Exo 2', sans-serif",           gf: "Exo+2:wght@400;700" },
+    rajdhani: { nombre: "Técnica",           css: "'Rajdhani', sans-serif",        gf: "Rajdhani:wght@400;600;700" },
+    inter:    { nombre: "Limpia",            css: "'Inter', sans-serif",           gf: "Inter:wght@400;700" },
+    grotesk:  { nombre: "Moderna",           css: "'Space Grotesk', sans-serif",   gf: "Space+Grotesk:wght@400;700" },
+    mono:     { nombre: "Terminal",          css: "'JetBrains Mono', monospace",   gf: "JetBrains+Mono:wght@400;700" },
+    lora:     { nombre: "Elegante",          css: "'Lora', serif",                 gf: "Lora:wght@400;700" }
+  };
+
+  // Solo se descarga la letra que la persona elige, no todas.
+  function aplicarFuente(id) {
+    const f = FUENTES[id] || FUENTES.clasica;
+    if (f.gf && !document.getElementById("gf-" + id)) {
+      const l = document.createElement("link");
+      l.id = "gf-" + id;
+      l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=" + f.gf + "&display=swap";
+      document.head.appendChild(l);
+    }
+    document.documentElement.style.setProperty("--fuente", f.css);
+  }
+
   let chatActual = null;
   let usuario = null;
   let ajustes = {};
@@ -219,6 +242,21 @@
     usuario = s.user;
     try { await cargarAjustes(); } catch (e) {}
     if (ajustes.tema) aplicarTema(ajustes.tema);
+    aplicarFuente(ajustes.fuente || "clasica");
+    const selFuente = document.getElementById("selFuente");
+    if (selFuente) {
+      Object.keys(FUENTES).forEach(function (id) {
+        const o = document.createElement("option");
+        o.value = id;
+        o.textContent = FUENTES[id].nombre;
+        selFuente.appendChild(o);
+      });
+      selFuente.value = ajustes.fuente || "clasica";
+      selFuente.addEventListener("change", function () {
+        aplicarFuente(selFuente.value);
+        guardarAjustes({ fuente: selFuente.value });
+      });
+    }
     window.dispatchEvent(new Event("pywebviewready"));
     if (ajustes.fondo === false) {
       setTimeout(function () {
