@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=3"></script>
+<script src="puente.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
+<script src="fondos.js?v=1"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -487,6 +488,10 @@
     border-radius: 50%; font-size: 14px; }
   .link-q { background: none; border: none; color: var(--cyan-dim); font-family: inherit;
     font-size: 12px; cursor: pointer; padding: 4px; }
+    /* Fondo con imagen propia */
+  #fondoImg { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-size: cover; background-position: center; opacity: 0; transition: opacity .4s ease; }
+  #fondoImg.visible { opacity: 1; }
 </style>
 </head>
 <body>
@@ -501,6 +506,7 @@
   </div>
 
   <div class="marco">
+    <div id="fondoImg"></div>
     <canvas id="fondo"></canvas>
     <div class="tick tl"></div>
     <div class="tick br"></div>
@@ -579,6 +585,19 @@
             <span>Mis colores</span>
             <div class="col-pers" id="misColores"></div>
           </div>
+          <div class="fila fila-opcion">
+            <span>Fondo con imagen</span>
+            <div class="col-pers">
+              <button class="boton" id="btElegirFondo">Elegir imagen</button>
+              <button class="boton" id="btQuitarFondo" style="display:none">Quitar</button>
+            </div>
+          </div>
+          <div class="fila fila-opcion" id="filaOscuro" style="display:none">
+            <span>Oscurecer imagen</span>
+            <input type="range" id="rngOscuro" min="0" max="90" value="55" style="width:160px">
+          </div>
+          <p class="nota" id="notaFondo" style="margin:0 0 8px"></p>
+          <input type="file" id="archFondo" accept="image/*" style="display:none">
           <div class="fila fila-opcion">
             <span>Letra</span>
             <select id="selFuente"></select>
