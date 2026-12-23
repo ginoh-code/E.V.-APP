@@ -90,6 +90,28 @@
     return !error;
   }
 
+    // Muestra qué claves están guardadas (solo las últimas 4 letras) al abrir el panel.
+  async function mostrarEstadoClaves() {
+    const s = await sesion();
+    if (!s) return;
+    try {
+      const r = await fetch(SUPABASE_URL + "/functions/v1/claves", {
+        method: "POST",
+        headers: cabeceras(s),
+        body: JSON.stringify({ accion: "estado" })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) return;
+      ["groq", "gemini", "tavily", "anthropic"].forEach(function (c) {
+        const i = document.getElementById(c);
+        if (!i) return;
+        i.placeholder = d.claves[c]
+          ? "Guardada: ••••" + d.claves[c] + " (escribe para reemplazarla)"
+          : "Sin configurar";
+      });
+    } catch (e) {}
+  }
+  
   const metodos = {
     // ---------------- Chat ----------------
     async enviar(texto, idPeticion, nivel, rutas, web) {
@@ -270,6 +292,8 @@
   // En pantallas angostas, elegir algo del panel lo cierra.
   window.addEventListener("load", function () {
     const lateral = document.getElementById("lateral");
+    const btClaves = document.getElementById("btClaves");
+    if (btClaves) btClaves.addEventListener("click", mostrarEstadoClaves);
     lateral.addEventListener("click", function (e) {
       if (window.innerWidth > 820) return;
       if (!e.target.closest(".it") || e.target.closest(".acc-chat, input")) return;
