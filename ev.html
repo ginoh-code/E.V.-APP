@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="puente.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
-<script src="colores.js?v=2"></script>
+<script src="colores.js?v=3"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -478,6 +478,15 @@
   #panelRueda { display: none; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0 16px; }
   #panelRueda.abierto { display: flex; }
   #panelRueda .auto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cyan-dim); }
+    /* Mis colores guardados */
+  #misColores { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .circ.mas { background: transparent; color: var(--cyan); font-size: 20px; line-height: 1; }
+  .circ.paleta.quitando { position: relative; border-color: #ff6b6b; }
+  .circ.paleta.quitando::after { content: "✕"; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: #fff; background: rgba(0,0,0,.55);
+    border-radius: 50%; font-size: 14px; }
+  .link-q { background: none; border: none; color: var(--cyan-dim); font-family: inherit;
+    font-size: 12px; cursor: pointer; padding: 4px; }
 </style>
 </head>
 <body>
@@ -565,6 +574,10 @@
             <div id="rueda"></div>
             <label class="auto"><input type="checkbox" id="chkAuto"> Secundario automático</label>
             <button class="boton" id="btRestablecer">Volver a los colores de siempre</button>
+          </div>
+          <div class="fila fila-opcion">
+            <span>Mis colores</span>
+            <div class="col-pers" id="misColores"></div>
           </div>
           <div class="fila fila-opcion">
             <span>Letra</span>
