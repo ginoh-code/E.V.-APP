@@ -132,4 +132,14 @@
     window.dispatchEvent(new Event("pywebviewready"));
   }
   window.addEventListener("load", arrancar);
+
+    // En pantallas angostas, elegir algo del panel lo cierra.
+  window.addEventListener("load", function () {
+    const lateral = document.getElementById("lateral");
+    lateral.addEventListener("click", function (e) {
+      if (window.innerWidth > 820) return;
+      if (!e.target.closest(".it") || e.target.closest(".acc-chat, input")) return;
+      if (lateral.classList.contains("fijo")) document.getElementById("btPanel").click();
+    });
+  });
 })();
