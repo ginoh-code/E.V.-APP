@@ -27,7 +27,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=5"></script>
+<script src="puente.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
 <script src="fondos.js?v=2"></script>
@@ -544,6 +544,11 @@
     /* Aparición suave: la página se muestra cuando ya tiene tus ajustes */
   html.cargando body { opacity: 0; }
   body { transition: opacity .25s ease; }
+  
+    /* Menú de perfil: una cuenta por perfil, con cierre de sesión */
+  #menuPerfil .nuevo-perfil, #menuPerfil #avisoPerfil { display: none; }
+  #menuPerfil .correo-sesion { padding: 4px 12px 0; font-size: 11px; opacity: .7; word-break: break-all; }
+  #menuPerfil .cerrar-sesion { cursor: pointer; margin-top: 6px; border-top: 1px solid rgba(var(--cyan-rgb), .2); }
 </style>
 </head>
 <body>
