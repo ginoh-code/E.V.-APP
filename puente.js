@@ -134,6 +134,26 @@
   window.addEventListener("pagehide", guardarCacheVisual);
 
   function revelar() { document.documentElement.classList.remove("cargando"); }
+
+  const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+    "septiembre", "octubre", "noviembre", "diciembre"];
+
+  // Fecha y hora de quien escribe, con los días de la semana ya calculados
+  function fechaParaIA() {
+    const h = new Date();
+    const hh = String(h.getHours()).padStart(2, "0");
+    const mm = String(h.getMinutes()).padStart(2, "0");
+    const prox = [];
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(h.getTime() + i * 86400000);
+      prox.push(DIAS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1));
+    }
+    return "Hoy es " + DIAS[h.getDay()] + " " + h.getDate() + " de " + MESES[h.getMonth()] +
+      " de " + h.getFullYear() + ". Hora actual: " + hh + ":" + mm +
+      ". Próximos días: " + prox.join(", ") + ".";
+  }
+  
   
   const metodos = {
     // ---------------- Chat ----------------
@@ -146,7 +166,8 @@
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
           headers: cabeceras(s),
-          body: JSON.stringify({ mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es" })
+          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA()
+          })
         });
         const d = await r.json();
         if (d.chat_id) chatActual = d.chat_id;
@@ -328,5 +349,31 @@
       if (!e.target.closest(".it") || e.target.closest(".acc-chat, input")) return;
       if (lateral.classList.contains("fijo")) document.getElementById("btPanel").click();
     });
+  });
+    // Menú de perfil: sin "Nuevo perfil" y con "Cerrar sesión"
+  window.addEventListener("load", function () {
+    const mp = document.getElementById("menuPerfil");
+    if (!mp) return;
+    new MutationObserver(function () {
+      if (!mp.children.length || mp.querySelector(".cerrar-sesion")) return;
+      if (usuario && usuario.email) {
+        const c = document.createElement("div");
+        c.className = "nota correo-sesion";
+        c.textContent = usuario.email;
+        mp.appendChild(c);
+      }
+      const f = document.createElement("div");
+      f.className = "perfil cerrar-sesion";
+      f.innerHTML = "<span></span><span>Cerrar sesión</span>";
+      f.addEventListener("click", async function () {
+        try {
+          localStorage.removeItem("ev_visual");
+          localStorage.removeItem("ev_fondo_cache");
+        } catch (e) {}
+        await sb.auth.signOut();
+        location.replace("index.html");
+      });
+      mp.appendChild(f);
+    }).observe(mp, { childList: true });
   });
 })();
