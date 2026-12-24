@@ -44,6 +44,24 @@
     return r.error ? null : r.data.signedUrl;
   }
 
+  function leerCache() {
+    try { return JSON.parse(localStorage.getItem("ev_fondo_cache") || "null"); }
+    catch (e) { return null; }
+  }
+
+  async function cachearImagen(ruta, url) {
+    try {
+      const r = await fetch(url);
+      const b = await r.blob();
+      const fr = new FileReader();
+      fr.onload = function () {
+        try { localStorage.setItem("ev_fondo_cache", JSON.stringify({ ruta: ruta, dataUrl: fr.result })); }
+        catch (e) {}
+      };
+      fr.readAsDataURL(b);
+    } catch (e) {}
+  }
+
   async function mostrarGuardado() {
     const f = EV.ajustes().fondoImg;
     if (!f || !f.ruta) {
@@ -52,16 +70,26 @@
       capa.style.backgroundImage = "";
       btQuitar.style.display = "none";
       filaOscuro.style.display = "none";
+      try { localStorage.removeItem("ev_fondo_cache"); } catch (e) {}
+      return;
+    }
+    const oscuro = f.oscuro === undefined ? 55 : f.oscuro;
+    rng.value = oscuro;
+    btQuitar.style.display = "";
+    filaOscuro.style.display = "";
+
+    // Si la imagen ya está guardada en este navegador, no se vuelve a descargar
+    const cache = leerCache();
+    if (cache && cache.ruta === f.ruta && cache.dataUrl) {
+      urlActual = cache.dataUrl;
+      aplicarCapa(urlActual, oscuro);
       return;
     }
     const url = await urlFirmada(f.ruta);
     if (!url) return;
     urlActual = url;
-    const oscuro = f.oscuro === undefined ? 55 : f.oscuro;
-    rng.value = oscuro;
     aplicarCapa(url, oscuro);
-    btQuitar.style.display = "";
-    filaOscuro.style.display = "";
+    cachearImagen(f.ruta, url);
   }
 
   async function subir(archivo) {
