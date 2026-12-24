@@ -492,6 +492,29 @@
   #fondoImg { position: absolute; inset: 0; z-index: 0; pointer-events: none;
     background-size: cover; background-position: center; opacity: 0; transition: opacity .4s ease; }
   #fondoImg.visible { opacity: 1; }
+    /* Teléfono: reactor, barra de escribir, cabecera y tablas */
+  @media (max-width: 560px) {
+    .reactor-wrap { width: min(clamp(220px, 58vh, 540px), 82vw); }
+    .reactor-texto .saludo { font-size: max(9px, 2.4cqw); }
+    .reactor-texto .sub { font-size: max(8.5px, 2cqw); }
+
+    /* El campo de texto arriba con el botón de enviar; los demás botones en una fila debajo */
+    .barra { flex-wrap: wrap; row-gap: 8px; }
+    .barra #entrada { order: -2; flex: 1 1 calc(100% - 50px); min-width: 0; }
+    .barra #enviar { order: -1; }
+    .barra .selnivel { margin-left: auto; }
+
+    /* Cabecera más compacta: "Chat nuevo" queda solo con el icono + */
+    .cabecera { letter-spacing: 0; font-size: 12px; padding-right: 10px; }
+    .grupo-tit { gap: 8px; }
+    #btPerfil { max-width: 120px; }
+    .btn-nuevo { font-size: 0; gap: 0; padding: 7px 9px; }
+  }
+  @media (max-width: 820px) {
+    /* Las tablas se deslizan de lado en vez de partir las palabras */
+    .msg table { width: max-content; min-width: 100%; }
+    .msg th, .msg td { min-width: 96px; max-width: 260px; overflow-wrap: break-word; word-break: normal; }
+  }
 </style>
 </head>
 <body>
