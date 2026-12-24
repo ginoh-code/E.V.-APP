@@ -172,7 +172,7 @@
         const d = await r.json();
         if (d.chat_id) chatActual = d.chat_id;
         if (r.ok && d.respuesta) {
-          return { ok: true, texto: d.respuesta, modelo: "gpt-oss-120b", fuentes: [] };
+           return { ok: true, texto: d.respuesta, modelo: d.modelo || "", fuentes: [] };
         }
         // Los avisos útiles (por ejemplo, falta la clave) se muestran como mensaje de E.V.
         if (d.error) return { ok: true, texto: "⚠️ " + d.error, modelo: "", fuentes: [] };
