@@ -2,12 +2,35 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script>
+(function () {
+  var r = document.documentElement;
+  r.classList.add("cargando");
+  setTimeout(function () { r.classList.remove("cargando"); }, 4000);
+  try {
+    var v = JSON.parse(localStorage.getItem("ev_visual") || "null");
+    if (!v) return;
+    if (v.main) {
+      r.style.setProperty("--cyan", v.main);
+      r.style.setProperty("--cyan-dim", v.dim);
+      r.style.setProperty("--cyan-rgb", v.rgb);
+    }
+    if (v.fuente) r.style.setProperty("--fuente", v.fuente);
+    if (v.gf) {
+      var l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = v.gf;
+      document.head.appendChild(l);
+    }
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=4"></script>
+<script src="puente.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
-<script src="fondos.js?v=1"></script>
+<script src="fondos.js?v=2"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -500,9 +523,11 @@
 
     /* El campo de texto arriba con el botón de enviar; los demás botones en una fila debajo */
     .barra { flex-wrap: wrap; row-gap: 8px; }
-    .barra #entrada { order: -2; flex: 1 1 calc(100% - 50px); min-width: 0; }
-    .barra #enviar { order: -1; }
-    .barra .selnivel { margin-left: auto; }
+    .barra #entrada { order: -1; flex: 1 1 100%; min-width: 0; }
+    .barra #enviar { order: 1; }
+    .barra .selnivel { flex: 1 1 0; min-width: 0; }
+    #btnNivel { width: 100%; min-width: 0; }
+    #etiquetaNivel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Cabecera más compacta: "Chat nuevo" queda solo con el icono + */
     .cabecera { letter-spacing: 0; font-size: 12px; padding-right: 10px; }
@@ -515,6 +540,10 @@
     .msg table { width: max-content; min-width: 100%; }
     .msg th, .msg td { min-width: 96px; max-width: 260px; overflow-wrap: break-word; word-break: normal; }
   }
+
+    /* Aparición suave: la página se muestra cuando ya tiene tus ajustes */
+  html.cargando body { opacity: 0; }
+  body { transition: opacity .25s ease; }
 </style>
 </head>
 <body>
@@ -530,6 +559,18 @@
 
   <div class="marco">
     <div id="fondoImg"></div>
+    <script>
+    try {
+      var _v = JSON.parse(localStorage.getItem("ev_visual") || "null");
+      var _c = JSON.parse(localStorage.getItem("ev_fondo_cache") || "null");
+      if (_v && _v.fondoImg && _c && _c.dataUrl && _c.ruta === _v.fondoImg.ruta) {
+        var _a = (_v.fondoImg.oscuro === undefined ? 55 : _v.fondoImg.oscuro) / 100;
+        var _e = document.getElementById("fondoImg");
+        _e.style.backgroundImage = "linear-gradient(rgba(0,0,0," + _a + "),rgba(0,0,0," + _a + ")), url(\"" + _c.dataUrl + "\")";
+        _e.classList.add("visible");
+      }
+    } catch (e) {}
+    </script>
     <canvas id="fondo"></canvas>
     <div class="tick tl"></div>
     <div class="tick br"></div>
