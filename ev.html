@@ -27,7 +27,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=8"></script>
+<script src="puente.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
 <script src="fondos.js?v=2"></script>
@@ -1678,7 +1678,7 @@
     ocupado = false;
     cont.innerHTML = "";
     const h = await pywebview.api.obtener_historial();
-    for (const m of h) agregar(m.rol, m.texto, null, null, null, m.turno);
+    for (const m of h) agregar(m.rol, m.texto, null, null, m.fuentes, m.turno);
     paresOk = h.length ? h[h.length - 1].turno + 1 : 0;
     irA("chat");
     await cargarListaChats();
@@ -2313,7 +2313,7 @@
     try { marcarWeb(await pywebview.api.obtener_web_chat()); } catch (e) {}
     try { nombreUsuario = await pywebview.api.obtener_nombre(); } catch (e) {}
     const historial = await pywebview.api.obtener_historial();
-    for (const m of historial) agregar(m.rol, m.texto, null, null, null, m.turno);
+    for (const m of historial) agregar(m.rol, m.texto, null, null, m.fuentes, m.turno);
     if (historial.length) paresOk = historial[historial.length - 1].turno + 1;
     if (!historial.length) { cont.innerHTML = ""; mostrarVacio(); }
     cargarListaChats();
