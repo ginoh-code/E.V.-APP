@@ -270,6 +270,33 @@
       return { perfiles: [{ nombre: nombreMostrado() || "Perfil", activo: true }] };
     },
 
+    // ---------------- Memoria ----------------
+    async listar_memoria() {
+      const { data, error } = await sb.from("memoria").select("id, texto").order("creado");
+      if (error) throw error;
+      return { datos: data || [] };
+    },
+    async agregar_memoria(texto) {
+      texto = (texto || "").replace(/\s+/g, " ").replace(/^[ .,;:!?¡¿]+|[ .,;:!?¡¿]+$/g, "");
+      if (!texto) return { resultado: "vacio" };
+      if (texto.length > 200) return { resultado: "largo" };
+      const { data, error } = await sb.from("memoria").select("texto");
+      if (error) return { resultado: "error" };
+      const norm = (t) => t.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+      if (data.some((d) => norm(d.texto) === norm(texto))) return { resultado: "repetido" };
+      if (data.length >= 40) return { resultado: "lleno" };
+      const r = await sb.from("memoria").insert({ texto });
+      return { resultado: r.error ? "error" : "ok" };
+    },
+    async borrar_memoria(id) {
+      const { error } = await sb.from("memoria").delete().eq("id", id);
+      return { ok: !error };
+    },
+    async vaciar_memoria() {
+      const { error } = await sb.from("memoria").delete().eq("user_id", usuario.id);
+      return { ok: !error };
+    },
+    
     // ---------------- Claves de API ----------------
     async guardar_claves(gemini, tavily, groq, anthropic) {
       const s = await sesion();
