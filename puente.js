@@ -166,7 +166,7 @@
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
           headers: cabeceras(s),
-          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA(), web: !!web
+          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA(), web: !!web , nivel
           })
         });
         const d = await r.json();
@@ -261,7 +261,7 @@
     async cambiar_fondo(a) { await guardarAjustes({ fondo: !!a }); },
     async obtener_nombre() { return nombreMostrado(); },
     async guardar_nombre(n) { await guardarAjustes({ nombre: (n || "").trim().slice(0, 30) }); },
-    async obtener_nivel_chat() { return ajustes.nivel || "medio"; },
+    async obtener_nivel_chat() { return ajustes.nivel || "bajo"; },
     async guardar_nivel_chat(n) {
       if (["bajo", "medio", "alto"].includes(n)) await guardarAjustes({ nivel: n });
     },
