@@ -166,13 +166,13 @@
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
           headers: cabeceras(s),
-          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA()
+          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA(), web: !!web
           })
         });
         const d = await r.json();
         if (d.chat_id) chatActual = d.chat_id;
         if (r.ok && d.respuesta) {
-           return { ok: true, texto: d.respuesta, modelo: d.modelo || "", fuentes: [] };
+           return { ok: true, texto: d.respuesta, modelo: d.modelo || "", fuentes: d.fuentes || [] };
         }
         // Los avisos útiles (por ejemplo, falta la clave) se muestran como mensaje de E.V.
         if (d.error) return { ok: true, texto: "⚠️ " + d.error, modelo: "", fuentes: [] };
@@ -194,11 +194,12 @@
 
     async obtener_historial() {
       if (!chatActual) return [];
-      const { data } = await sb.from("mensajes").select("rol, contenido")
+      const { data } = await sb.from("mensajes").select("rol, contenido, fuentes")
         .eq("chat_id", chatActual).order("creado", { ascending: true });
       return (data || []).map((m, i) => ({
         rol: m.rol === "user" ? "usuario" : "ev",
         texto: m.contenido,
+        fuentes: m.fuentes,
         turno: Math.floor(i / 2)
       }));
     },
