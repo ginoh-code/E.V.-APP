@@ -23,7 +23,8 @@ Backend: Supabase, proyecto "E.V. APP" (id `fdzhbqzwfmnmxwselfkv`). Login con Go
 - `chat`: usa las claves de quien escribe. Prueba Groq (`openai/gpt-oss-120b`) y, si falla por límite, clave o error, Gemini (`gemini-flash-lite-latest`); vuelve a empezar por Groq en cada mensaje. Solo guarda la conversación si hubo respuesta. Devuelve `{chat_id, respuesta, modelo}`.
 - Prompt = `SYSTEM_CHAT` de la PC + regla de humor sin raya ni firma. La fecha la manda el cliente.
 - Memoria: tabla `memoria` (RLS por usuario), máximo 40 datos de 200 caracteres. `chat` resuelve "recuerda que…" y "olvida…" sin IA y añade los datos al prompt.
-
+- Búsqueda web: botón del globo, Tavily con la clave de cada persona. Las fuentes se guardan en `mensajes.fuentes`. Preguntas de actualidad usan `topic: news`.
+- 
 ## Ajustes por cuenta (`ajustes.datos`)
 tema, idioma, nombre, fondo (partículas, bool), nivel, web, fuente, colorPers {main, dim|null}, paletas [{main, dim}] (máx. 5), fondoImg {ruta, oscuro}.
 
@@ -33,7 +34,7 @@ tema, idioma, nombre, fondo (partículas, bool), nivel, web, fuente, colorPers {
 - Cada persona crea sus propias claves (Groq, Gemini, etc.) para no compartir cuota.
 
 ## Pendiente, en orden propuesto
-2. Niveles Medio y Alto con Claude (clave Anthropic de cada persona) y búsqueda web (Tavily).
+2. Niveles Medio y Alto con Claude (clave Anthropic de cada persona).
 3. Recordatorios e informe del día.
 4. PWA instalable (ícono, pantalla completa, avisos).
 5. Sugerencias de fondo de E.V. con maqueta.
