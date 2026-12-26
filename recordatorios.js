@@ -476,6 +476,48 @@
     return tono && tono[1].length ? `${f} ${azar(tono[1])}` : f;
   }
 
+
+  // ---------- Voz: Elvira (Azure); si falla, la del navegador ----------
+  let turnoVoz = 0;
+  const audio = new Audio();
+
+  async function conElvira(texto, turno) {
+    const { data, error } = await window.EV.sb.functions.invoke("voz", { body: { texto } });
+    if (error) throw error;
+    if (turno !== turnoVoz) return;
+    URL.revokeObjectURL(audio.src);
+    audio.src = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+    await audio.play();
+    await new Promise((listo) => { audio.onended = audio.onpause = audio.onerror = listo; });
+  }
+
+  async function hablar(texto, resumir) {
+    const turno = ++turnoVoz;
+    audio.pause();
+    speechSynthesis.cancel();
+    let limpio = texto.replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/https?:\/\/\S+|\[\d+\]|[*_#`>|]|\p{Extended_Pictographic}/gu, "").trim();
+    const tope = resumir ? 600 : 1500;
+    if (limpio.length > tope) limpio = limpio.slice(0, tope).replace(/[^.!?]*$/, "") || limpio.slice(0, tope);
+    if (!limpio) return { ok: true };
+    try {
+      await conElvira(limpio, turno);
+    } catch (e) {
+      console.error("Voz", e);
+      if (turno === turnoVoz) {
+        const u = new SpeechSynthesisUtterance(limpio);
+        u.lang = "es-ES";
+        speechSynthesis.speak(u);
+      }
+    }
+    return { ok: true };
+  }
+
+  Object.assign(metodos, {
+    leer_respuesta: hablar,
+    async detener_lectura() { turnoVoz++; audio.pause(); speechSynthesis.cancel(); },
+  });
+  
   function avisar(texto, sistema = true) {
     let caja = document.getElementById("avisosRec");
     if (!caja) {
@@ -490,6 +532,7 @@
     a.style.cssText = "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:14px;padding:14px 16px;text-align:left;font:inherit;cursor:pointer";
     a.onclick = () => a.remove();
     caja.appendChild(a);
+    if (sistema) hablar(texto);
     try {
       if (sistema && window.Notification && Notification.permission === "granted") new Notification("E.V.", { body: texto });
     } catch (e) {}
