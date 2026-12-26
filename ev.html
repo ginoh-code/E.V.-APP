@@ -554,6 +554,13 @@
   #menuPerfil .correo-sesion { padding: 4px 12px 0; font-size: 11px; opacity: .7; word-break: break-all; }
   #menuPerfil .cerrar-sesion { cursor: pointer; margin-top: 6px; border-top: 1px solid rgba(var(--cyan-rgb), .2); }
 </style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono-192.png">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <meta name="theme-color" content="#000000">   
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  </script>
 </head>
 <body>
 
