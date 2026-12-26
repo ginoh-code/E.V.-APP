@@ -7,6 +7,7 @@
     "septiembre", "octubre", "noviembre", "diciembre"];
   const HORA = /\b(?:a|para)\s+las?\s+(\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b(?:[:.h](\d{2})| y (media|cuarto))?(?:\s*(a\.?\s?m\.?|p\.?\s?m\.?)(?![a-z])|\s+(?:de|en|por) la (manana|tarde|noche|madrugada))?|\bal mediodia\b/;
 
+  const PEDIDO = /^[\s¿]*(?:(?:oye|porfa|por favor)[\s,]+)?(?:recuerdame|recordarme|hazme (?:acuerdo|acordar)|avisame|me haces acuerdo|(?:me )?(?:podrias|puedes)(?: por favor| porfa)? (?:recordar(?:me)?|hacer(?:me)? (?:acuerdo|acordar)|avisar(?:me)?))(?![a-z])(?: de(?![a-z]))?[\s,:]*/;
   const db = () => window.EV.sb.from("recordatorios");
   const tablaRutinas = () => window.EV.sb.from("rutinas");
   // Minúsculas y sin tildes, con el mismo largo que el original
@@ -47,6 +48,9 @@
   }
 
   function interpretar(texto) {
+    const pedido = norm(texto).match(PEDIDO);
+    if (pedido) texto = texto.slice(pedido[0].length);
+    texto = texto.replace(/[¿?]+/g, "");
     const ahora = new Date();
     let n = norm(texto), resto = texto;
     const quitar = (re) => {
@@ -261,7 +265,7 @@
         : "No tienes nada pendiente.";
     }
 
-    const crear = n.match(/^(?:recuerdame|hazme (?:acuerdo|acordar)(?: de)?|avisame)\b[\s,:]*/);
+    const crear = n.match(PEDIDO);
     if (crear) return (await agregar(limpio.slice(crear[0].length))).mensaje;
     return null;
   }
@@ -428,6 +432,50 @@
   };
 
   // ---------- Avisos (solo con la app abierta) ----------
+  // ---------- Frases de los avisos ----------
+  // El tono se elige por palabras del texto. La primera categoría que coincide gana.
+  const TONOS = [
+    [/medicin|pastilla|doctor|medic|cita|pagar|funeral|hospital/, []],
+    [/examen|prueba|estudi|tarea|deber|proyecto|exposicion|repasar|clase|program|entrega/,
+      ["¡Con todo!", "Tú puedes con esto.", "Un paso a la vez, vas bien.", "Que esa nota lo agradezca.", "Concentración y a darle."]],
+    [/ejercicio|correr|gym|gimnasio|entren|saltar|caminar|pesas/,
+      ["¡A moverse!", "Dale con energía.", "ve más alla de tus limites.", "Tu yo de mañana te lo agradece."]],
+    [/jugar|juego|pelicula|serie|fiesta|cine|salir|bailar|cumple|pasear/,
+      ["¡Que lo disfrutes!", "Esto sí da gusto recordarlo.", "¡A pasarla bien!", "Diversión a la vista."]],
+    [/dormir|descansar|acostar|siesta/,
+      ["Que descanses.", "Deja el celular un rato.", "Te lo has ganado."]],
+    [/desayun|almorz|almuerz|comer|cenar|merend/,
+      ["¡Buen provecho!", "Con el estómago lleno se piensa mejor.", "Disfuta esa comida", "Que esté rico, buen provecho."]],
+  ];
+  const azar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+  let nombre = "";
+
+  async function cargarNombre() {
+    try {
+      const { data } = await window.EV.sb.from("ajustes").select("datos").maybeSingle();
+      const meta = (await window.EV.sb.auth.getUser()).data.user?.user_metadata || {};
+      nombre = data?.datos?.nombre || String(meta.full_name || meta.name || "").split(" ")[0];
+    } catch (e) {}
+  }
+
+  function frase(texto, hora) {
+    let t = texto.charAt(0).toLowerCase() + texto.slice(1).replace(/[.!]+$/, "");
+    const esVerbo = /^\S+[aei]r(me|se|te)?(?!\S)/i.test(t);
+    t = t.replace(/^(\S+[aei]r)me(?!\S)/i, "$1te")               // levantarme -> levantarte
+      .replace(/(^|\s)mi(s?)(?=\s)/gi, "$1tu$2");                 // mi examen -> tu examen
+    const son = /^(01|13):/.test(hora) ? "Es la" : "Son las";
+    const quien = nombre && Math.random() < 0.5 ? nombre : "";
+    const base = esVerbo
+      ? [`No te olvides de ${t}. ${son} ${hora}.`, `${son} ${hora}, toca ${t}.`, `Ya es hora de ${t} (${hora}).`,
+         `${son} ${hora}: momento de ${t}.`, `Aviso de las ${hora}: te toca ${t}.`, `Te recuerdo ${t}. ${son} ${hora}.`]
+      : [`No te olvides: ${t}. ${son} ${hora}.`, `${son} ${hora}. Te recuerdo: ${t}.`,
+         `Aviso de las ${hora}: ${t}.`, `Pendiente para ahora (${hora}): ${t}.`];
+    let f = azar(base);
+    if (quien) f = `${quien}, ${f.charAt(0).toLowerCase()}${f.slice(1)}`;
+    const tono = TONOS.find(([re]) => re.test(norm(t)));
+    return tono && tono[1].length ? `${f} ${azar(tono[1])}` : f;
+  }
+
   function avisar(texto, sistema = true) {
     let caja = document.getElementById("avisosRec");
     if (!caja) {
@@ -449,12 +497,13 @@
 
   async function revisar() {
     if (!window.EV) return;
+    await cargarNombre();
     const ahora = new Date();
     const { data } = await db().select("*").eq("hecho", false).is("avisado", null).lte("cuando", ahora.toISOString());
     for (const d of data || []) {
       // Solo avisa quien logra marcarlo (evita avisos dobles con dos pestañas)
       const r = await db().update({ avisado: ahora.toISOString() }).eq("id", d.id).is("avisado", null).select("id");
-      if (r.data && r.data.length) { avisar(d.texto); refrescar(); }
+      if (r.data && r.data.length) { avisar(frase(d.texto, isoLocal(new Date(d.cuando)).slice(11))); refrescar(); }
     }
     await revisarRutina(ahora);
   }
@@ -473,7 +522,7 @@
           .or(`avisado.is.null,avisado.lt."${clave}"`).select("id");
         if (!marca.data || !marca.data.length) continue;
         r.avisado = clave;
-        avisar(r.items.filter((y) => y.hora === x.hora).map((y) => y.texto).join(" y ") + ` (${x.hora})`);
+        avisar(frase(r.items.filter((y) => y.hora === x.hora).map((y) => y.texto).join(" y "), x.hora));
       }
     }
   }
