@@ -162,6 +162,11 @@
       if (!texto) return { ok: false };
       const s = await sesion();
       if (!s) { location.replace("index.html"); return { ok: false }; }
+      const local = window.EVRec && await window.EVRec.orden(texto);
+      if (local) {
+        try { chatActual = await window.EVRec.guardarTurno(chatActual, texto, local); } catch (e) {}
+        return { ok: true, texto: local, modelo: "E.V.", fuentes: [] };
+      }
       try {
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
@@ -326,7 +331,7 @@
   window.pywebview = {
     api: new Proxy({}, {
       get: (_, nombre) => (...args) => {
-        const f = metodos[nombre];
+        const f = metodos[nombre] || (window.EVRec && window.EVRec.metodos[nombre]);
         if (!f) return Promise.reject(new Error("Aún no disponible: " + String(nombre)));
         return Promise.resolve().then(() => f(...args));
       }
