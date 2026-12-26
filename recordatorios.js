@@ -438,14 +438,14 @@
     [/medicin|pastilla|doctor|medic|cita|pagar|funeral|hospital/, []],
     [/examen|prueba|estudi|tarea|deber|proyecto|exposicion|repasar|clase|program|entrega/,
       ["¡Con todo!", "Tú puedes con esto.", "Un paso a la vez, vas bien.", "Que esa nota lo agradezca.", "Concentración y a darle."]],
-    [/ejercicio|correr|gym|gimnasio|entren|salta|camina|trota|bici|pesas,
-      ["¡A moverse!", "Dale con energía.", "ve más alla de tus limites.", "Tu yo de mañana te lo agradece."]],
+    [/ejercicio|correr|gym|gimnasio|entren|salta|camina|trota|bici|pesas/,
+      ["¡A moverse!", "Dale con energía.", "Ve más allá de tus límites.", "Tu yo de mañana te lo agradece."]],
     [/jugar|juego|pelicula|serie|fiesta|cine|salir|bailar|cumple|pasear/,
       ["¡Que lo disfrutes!", "Esto sí da gusto recordarlo.", "¡A pasarla bien!", "Diversión a la vista."]],
     [/dormir|descansar|acostar|siesta/,
       ["Que descanses.", "Deja el celular un rato.", "Te lo has ganado."]],
     [/desayun|almorz|almuerz|comer|cenar|merend/,
-      ["¡Buen provecho!", "Con el estómago lleno se piensa mejor.", "Disfuta esa comida", "Que esté rico, buen provecho."]],
+      ["¡Buen provecho!", "Con el estómago lleno se piensa mejor.", "Disfruta esa comida", "Que esté rico, buen provecho."]],
   ];
   const azar = (lista) => lista[Math.floor(Math.random() * lista.length)];
   let nombre = "";
