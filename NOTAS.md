@@ -24,7 +24,9 @@ Backend: Supabase, proyecto "E.V. APP" (id `fdzhbqzwfmnmxwselfkv`). Login con Go
 - Prompt = `SYSTEM_CHAT` de la PC + regla de humor sin raya ni firma. La fecha la manda el cliente.
 - Memoria: tabla `memoria` (RLS por usuario), máximo 40 datos de 200 caracteres. `chat` resuelve "recuerda que…" y "olvida…" sin IA y añade los datos al prompt.
 - Búsqueda web: botón del globo, Tavily con la clave de cada persona. Las fuentes se guardan en `mensajes.fuentes`. Preguntas de actualidad usan `topic: news`.
-- 
+- Recordatorios y rutinas: `recordatorios.js`, tablas `recordatorios` y `rutinas`.
+- Voz: función `voz` (Azure F0, es-ES-ElviraNeural), secretos `AZURE_SPEECH_KEY` y `AZURE_SPEECH_REGION`, Verify JWT apagado.
+- Alarma: selector "Al avisar" en Recordatorios, se guarda por dispositivo.
 ## Ajustes por cuenta (`ajustes.datos`)
 tema, idioma, nombre, fondo (partículas, bool), nivel, web, fuente, colorPers {main, dim|null}, paletas [{main, dim}] (máx. 5), fondoImg {ruta, oscuro}.
 
