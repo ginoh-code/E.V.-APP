@@ -438,7 +438,7 @@
     [/medicin|pastilla|doctor|medic|cita|pagar|funeral|hospital/, []],
     [/examen|prueba|estudi|tarea|deber|proyecto|exposicion|repasar|clase|program|entrega/,
       ["¡Con todo!", "Tú puedes con esto.", "Un paso a la vez, vas bien.", "Que esa nota lo agradezca.", "Concentración y a darle."]],
-    [/ejercicio|correr|gym|gimnasio|entren|saltar|caminar|pesas/,
+    [/ejercicio|correr|gym|gimnasio|entren|salta|camina|trota|bici|pesas,
       ["¡A moverse!", "Dale con energía.", "ve más alla de tus limites.", "Tu yo de mañana te lo agradece."]],
     [/jugar|juego|pelicula|serie|fiesta|cine|salir|bailar|cumple|pasear/,
       ["¡Que lo disfrutes!", "Esto sí da gusto recordarlo.", "¡A pasarla bien!", "Diversión a la vista."]],
