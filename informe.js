@@ -38,14 +38,34 @@
     return "variable";
   }
 
+  // Ubicación real; si no se puede, la última guardada o Milagro
+  const pedirUbicacion = () => new Promise((ok, mal) =>
+    navigator.geolocation.getCurrentPosition((p) => {
+      const c = { latitude: p.coords.latitude, longitude: p.coords.longitude };
+      try { localStorage.setItem("evUbicacion", JSON.stringify(c)); } catch (e) {}
+      ok(c);
+    }, mal, { timeout: 10000, maximumAge: 3600000 }));
+
+  async function ubicacion() {
+    try {
+      return await pedirUbicacion();
+    } catch (e) {
+      console.error("Ubicación", e.code, e.message);
+      try {
+        const guardada = JSON.parse(localStorage.getItem("evUbicacion"));
+        if (guardada) return guardada;
+      } catch (x) {}
+      return { latitude: -2.134, longitude: -79.594, lugar: "Milagro" };
+    }
+  }
+
   async function clima() {
     try {
-      const p = await new Promise((ok, mal) =>
-        navigator.geolocation.getCurrentPosition(ok, mal, { timeout: 8000, maximumAge: 3600000 }));
+      const p = await ubicacion();
       const url = "https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day,precipitation" +
         "&daily=temperature_2m_max&hourly=precipitation_probability,precipitation" +
         "&forecast_days=1&forecast_hours=8&timezone=auto" +
-        `&latitude=${p.coords.latitude.toFixed(2)}&longitude=${p.coords.longitude.toFixed(2)}`;
+        `&latitude=${p.latitude.toFixed(2)}&longitude=${p.longitude.toFixed(2)}`;
       const j = await (await fetch(url, { signal: AbortSignal.timeout(6000) })).json();
       const c = j.current, actual = Math.round(c.temperature_2m), max = Math.round(j.daily.temperature_2m_max[0]);
       const code = c.weather_code;
@@ -63,7 +83,7 @@
       else if (actual <= 20) comentario = F.fresco;
       else if (code <= 1) comentario = ["Noche despejada. Buen momento para mirar arriba un rato."];
       else comentario = F.nublado;
-      let texto = `Ahora hace ${actual} grados, ${estado}, con máxima de ${max}. ${uno(comentario)}`;
+      let texto = `${p.lugar ? "En " + p.lugar + ", ahora" : "Ahora"} hace ${actual} grados, ${estado}, con máxima de ${max}. ${uno(comentario)}`;
 
       // 2) Precaución, solo si todavía no llueve
       const prob = Math.max(0, ...j.hourly.precipitation_probability);
@@ -75,7 +95,6 @@
       }
       return texto;
     } catch (e) {
-      console.error("Clima", e);
       return "";
     }
   }
@@ -134,6 +153,15 @@
   const anterior = window.EVRec.orden;
   window.EVRec.orden = async (texto) => {
     const n = texto.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+    if (/^\s*activa(?:r)?\s+(?:la\s+|mi\s+)?ubicacion\s*[.!]*$/.test(n)) {
+      try {
+        await pedirUbicacion();
+        return "Listo, ya tengo tu ubicación. El informe usará el clima de donde estés.";
+      } catch (e) {
+        const motivo = e.code === 1 ? "el permiso está denegado" : e.code === 2 ? "el dispositivo no pudo ubicarse (revisa que la ubicación esté encendida)" : "tardó demasiado";
+        return `No pude: ${motivo}. Código ${e.code}: ${e.message}. Mientras tanto usaré la última ubicación guardada o Milagro.`;
+      }
+    }
     if (!PIDE.test(n)) return anterior(texto);
     try {
       const informe = await generar();
