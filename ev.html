@@ -27,7 +27,8 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="puente.js?v=10"></script>
+<script src="puente.js?v=11"></script>
+<script src="recordatorios.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
 <script src="fondos.js?v=2"></script>
@@ -139,7 +140,9 @@
   .mensajes::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 5px; }
   .mensajes::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 3px; }
   .mensajes::-webkit-scrollbar-track, .scroll::-webkit-scrollbar-track { background: transparent; }
-
+  #listaChats::-webkit-scrollbar { width: 5px; }
+  #listaChats::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 3px; }
+  #listaChats::-webkit-scrollbar-track { background: transparent; }
   .msg { max-width: 90%; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
   .msg.usuario { align-self: flex-end; background: linear-gradient(rgba(var(--cyan-rgb),.16), rgba(var(--cyan-rgb),.16)), #000;
     border: 1px solid rgba(var(--cyan-rgb),.35); border-radius: 6px; padding: 8px 12px; white-space: pre-wrap; }
