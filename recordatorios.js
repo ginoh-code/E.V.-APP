@@ -306,6 +306,7 @@
       el("div", { id: "formRutina" }),
       el("div", { id: "listaRutinas", style: "margin-top:12px" }));
     scroll.append(zona);
+    zona.prepend(selectorModo());
     return true;
   }
 
@@ -481,12 +482,18 @@
   let turnoVoz = 0;
   const audio = new Audio();
 
+  const guardados = new Map();
+
   async function conElvira(texto, turno) {
-    const { data, error } = await window.EV.sb.functions.invoke("voz", { body: { texto } });
-    if (error) throw error;
+    let url = guardados.get(texto);
+    if (!url) {
+      const { data, error } = await window.EV.sb.functions.invoke("voz", { body: { texto } });
+      if (error) throw error;
+      url = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+      guardados.set(texto, url);
+    }
     if (turno !== turnoVoz) return;
-    URL.revokeObjectURL(audio.src);
-    audio.src = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+    audio.src = url;
     await audio.play();
     await new Promise((listo) => { audio.onended = audio.onpause = audio.onerror = listo; });
   }
@@ -499,6 +506,11 @@
       .replace(/https?:\/\/\S+|\[\d+\]|[*_#`>|]|\p{Extended_Pictographic}/gu, "").trim();
     const tope = resumir ? 600 : 1500;
     if (limpio.length > tope) limpio = limpio.slice(0, tope).replace(/[^.!?]*$/, "") || limpio.slice(0, tope);
+    // Solo cambia cómo suena; en pantalla se sigue viendo igual
+    limpio = limpio.replace(/E\.V\.(?=\s*$|\s+[A-ZÁÉÍÓÚ¿¡])/g, "ivi.")
+      .replace(/(?<![\p{L}\d])E\.?V\.?(?![\p{L}\d])/gu, "ivi")
+      .replace(/(?<!\p{L})gino(?!\p{L})/giu, "yino");
+      .replace(/(?<!\p{L})ginoh(?!\p{L})/giu, "yinoh");
     if (!limpio) return { ok: true };
     try {
       await conElvira(limpio, turno);
@@ -518,23 +530,94 @@
     async detener_lectura() { turnoVoz++; audio.pause(); speechSynthesis.cancel(); },
   });
   
+    // ---------- Avisos y alarma ----------
+  const modoAviso = () => { try { return localStorage.getItem("evAviso") || "ambas"; } catch (e) { return "ambas"; } };
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  let alarma = null, ctx = null;
+
+  // El navegador solo deja sonar después de un toque
+  document.addEventListener("pointerdown", () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { ctx = ctx || new AC(); ctx.resume(); }
+  });
+
+  function pitidos() {
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+    if (!ctx) return;
+    for (let i = 0; i < 4; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.3;
+      o.frequency.value = 880;
+      g.gain.value = 0.2;
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.15);
+    }
+  }
+
+  function selectorModo() {
+    const s = el("select", { className: "boton" },
+      ...[["ambas", "Alarma y notificación"], ["alarma", "Solo alarma"], ["notificacion", "Solo notificación"]]
+        .map(([value, textContent]) => el("option", { value, textContent })));
+    s.value = modoAviso();
+    s.onchange = () => { try { localStorage.setItem("evAviso", s.value); } catch (e) {} };
+    return el("div", { style: "margin-top:20px" }, "Al avisar: ", s);
+  }
+
+  async function sonar(a) {
+    const inicio = Date.now();
+    while (alarma === a && Date.now() - inicio < 120000) {
+      pitidos();
+      await esperar(1500);
+      if (alarma === a) await hablar(a.textos.join(" "));
+      await esperar(3000);
+    }
+  }
+
+  function callar() {
+    alarma.panel.remove();
+    alarma = null;
+    turnoVoz++;
+    audio.pause();
+    speechSynthesis.cancel();
+  }
+
+  function abrirAlarma(texto) {
+    if (alarma) {
+      alarma.textos.push(texto);
+      alarma.lista.textContent = alarma.textos.join("\n");
+      return;
+    }
+    const lista = el("div", { textContent: texto, style: "white-space:pre-line;margin:16px 0" });
+    const posponer = boton("Posponer 5 min", "Volver a sonar luego", () => {
+      const textos = alarma.textos;
+      callar();
+      setTimeout(() => textos.forEach((t) => avisar(t)), 5 * 60000);
+    });
+    const panel = el("div", { style: "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center" },
+      el("div", { style: "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:18px;padding:24px;max-width:85vw;text-align:center" },
+        el("div", { textContent: "⏰", style: "font-size:42px" }), lista,
+        el("div", { style: "display:flex;gap:10px;justify-content:center" }, boton("Apagar", "Apagar la alarma", callar), posponer)));
+    document.body.appendChild(panel);
+    alarma = { panel, lista, textos: [texto] };
+    sonar(alarma);
+  }
+
   function avisar(texto, sistema = true) {
     let caja = document.getElementById("avisosRec");
     if (!caja) {
-      caja = document.createElement("div");
-      caja.id = "avisosRec";
-      caja.style.cssText = "position:fixed;right:16px;top:80px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:min(320px,85vw)";
+      caja = el("div", { id: "avisosRec", style: "position:fixed;right:16px;top:80px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:min(320px,85vw)" });
       document.body.appendChild(caja);
     }
-    const a = document.createElement("button");
-    a.textContent = "🔔 " + texto + "  ×";
-    a.title = "Cerrar";
-    a.style.cssText = "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:14px;padding:14px 16px;text-align:left;font:inherit;cursor:pointer";
+    const a = el("button", { textContent: "🔔 " + texto + "  ×", title: "Cerrar",
+      style: "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:14px;padding:14px 16px;text-align:left;font:inherit;cursor:pointer" });
     a.onclick = () => a.remove();
     caja.appendChild(a);
-    if (sistema) hablar(texto);
+    if (!sistema) return;
+    const modo = modoAviso();
+    if (modo === "notificacion") hablar(texto);
+    else abrirAlarma(texto);
     try {
-      if (sistema && window.Notification && Notification.permission === "granted") new Notification("E.V.", { body: texto });
+      if (modo !== "alarma" && window.Notification && Notification.permission === "granted") new Notification("E.V.", { body: texto });
     } catch (e) {}
   }
 
