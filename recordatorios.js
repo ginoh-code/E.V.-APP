@@ -94,7 +94,7 @@
   }
 
   function pedirPermiso() {
-    if (sistema && window.Notification && Notification.permission === "default") Notification.requestPermission();
+    if (window.Notification && Notification.permission === "default") Notification.requestPermission();
   }
 
   async function ok(consulta) {
