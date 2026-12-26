@@ -69,11 +69,13 @@
       const j = await (await fetch(url, { signal: AbortSignal.timeout(6000) })).json();
       const c = j.current, actual = Math.round(c.temperature_2m), max = Math.round(j.daily.temperature_2m_max[0]);
       const code = c.weather_code;
-      const lloviendo = c.precipitation > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+      // Las lloviznas del modelo suelen ser falsas: solo cuenta la lluvia clara
+      const lloviendo = c.precipitation >= 0.5 || (code >= 61 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
       const uno = (l) => l[Math.floor(Math.random() * l.length)];
 
       // 1) Lo que hace ahora
-      const estado = lloviendo && code <= 48 ? "con lluvia" : describir(code);
+      const estado = lloviendo && code <= 48 ? "con lluvia"
+        : !lloviendo && code >= 51 && code <= 57 ? "parcialmente nublado" : describir(code);
       let comentario;
       if (lloviendo) comentario = ["Ya está cayendo agua. El paraguas hoy no es consejo, es física.",
         "Si sales sin paraguas, será por convicción.", "Mojarse es menos heroico de lo que parece."];
