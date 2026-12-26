@@ -75,6 +75,7 @@
       }
       return texto;
     } catch (e) {
+      console.error("Clima", e);
       return "";
     }
   }
