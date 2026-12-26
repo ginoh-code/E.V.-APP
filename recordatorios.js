@@ -509,8 +509,7 @@
     // Solo cambia cómo suena; en pantalla se sigue viendo igual
     limpio = limpio.replace(/E\.V\.(?=\s*$|\s+[A-ZÁÉÍÓÚ¿¡])/g, "ivi.")
       .replace(/(?<![\p{L}\d])E\.?V\.?(?![\p{L}\d])/gu, "ivi")
-      .replace(/(?<!\p{L})gino(?!\p{L})/giu, "yino");
-      .replace(/(?<!\p{L})ginoh(?!\p{L})/giu, "yinoh");
+      .replace(/(?<!\p{L})ginoh?(?!\p{L})/giu, "yino");
     if (!limpio) return { ok: true };
     try {
       await conElvira(limpio, turno);
