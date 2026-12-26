@@ -1,0 +1,484 @@
+// Recordatorios y rutinas semanales de E.V. (todo en el navegador, sin gastar IA)
+(function () {
+  const NUM = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
+    nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, media: 0.5 };
+  const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+    "septiembre", "octubre", "noviembre", "diciembre"];
+  const HORA = /\b(?:a|para)\s+las?\s+(\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b(?:[:.h](\d{2})| y (media|cuarto))?(?:\s*(a\.?\s?m\.?|p\.?\s?m\.?)(?![a-z])|\s+(?:de|en|por) la (manana|tarde|noche|madrugada))?|\bal mediodia\b/;
+
+  const db = () => window.EV.sb.from("recordatorios");
+  const tablaRutinas = () => window.EV.sb.from("rutinas");
+  // Minúsculas y sin tildes, con el mismo largo que el original
+  const norm = (s) => s.split("").map((c) => c.normalize("NFD")[0].toLowerCase()[0]).join("");
+  const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const dos = (n) => String(n).padStart(2, "0");
+  const masDias = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+  const aLas = (d, h, m) => { const r = new Date(d); r.setHours(h, m, 0, 0); return r; };
+  const isoLocal = (d) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+
+  function decir(d) {
+    const dif = Math.round((aLas(d, 0, 0) - aLas(new Date(), 0, 0)) / 86400000);
+    const dia = dif === 0 ? "hoy" : dif === 1 ? "mañana" : `el ${DIAS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+    return `${dia} a las ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  }
+
+  function hora24(m) {
+    if (!m[1]) return { h: 12, min: 0, marcada: true };
+    let h = NUM[m[1]] || Number(m[1]);
+    const min = m[2] ? Number(m[2]) : m[3] === "media" ? 30 : m[3] ? 15 : 0;
+    const parte = m[5] || (m[4] ? (m[4][0] === "p" ? "tarde" : "madrugada") : "");
+    if ((parte === "tarde" || parte === "noche") && h < 12) h += 12;
+    else if ((parte === "noche" || parte === "madrugada") && h === 12) h = 0;
+    return { h: h % 24, min: min % 60, marcada: !!parte };
+  }
+
+  // Quita conectores al principio y al final de una tarea
+  function limpiar(s) {
+    const inicio = /^[\s,.;:\-]*(?:(?:y|luego|despues|que|de|hare|voy a|tengo que|debo|me toca|toca)\b)?[\s,.;:\-]*/;
+    let antes;
+    do {
+      antes = s;
+      s = s.slice(norm(s).match(inicio)[0].length);
+      const fin = norm(s).match(/(?:[\s,.;:\-]+(?:y|luego|despues))*[\s,.;:\-]*$/);
+      s = s.slice(0, fin.index);
+    } while (s !== antes);
+    return s;
+  }
+
+  function interpretar(texto) {
+    const ahora = new Date();
+    let n = norm(texto), resto = texto;
+    const quitar = (re) => {
+      const m = n.match(re);
+      if (m) {
+        const hueco = " ".repeat(m[0].length);
+        n = n.slice(0, m.index) + hueco + n.slice(m.index + m[0].length);
+        resto = resto.slice(0, m.index) + hueco + resto.slice(m.index + m[0].length);
+      }
+      return m;
+    };
+    const fin = (cuando) => ({ cuando, resto: mayus(limpiar(resto.replace(/\s+/g, " ").trim())),
+      estado: !cuando ? "sinhora" : cuando <= ahora ? "pasado" : "ok" });
+
+    const rel = quitar(/\b(?:en|dentro de)\s+(\d{1,3}|un|una|media|dos|tres|cuatro|cinco|diez|quince|veinte|treinta)\s+(minutos?|min|horas?|dias?|semanas?)\b/);
+    if (rel) {
+      const valor = NUM[rel[1]] ?? Number(rel[1]);
+      const u = rel[2][0];
+      const ms = u === "m" ? 60000 : u === "h" ? 3600000 : u === "d" ? 86400000 : 604800000;
+      return fin(new Date(ahora.getTime() + valor * ms));
+    }
+
+    const mh = quitar(HORA);
+    let dia = null, m;
+    if (quitar(/\bpasado manana\b/)) dia = masDias(ahora, 2);
+    else if (quitar(/\bmanana\b/)) dia = masDias(ahora, 1);
+    else if (quitar(/\bhoy\b/)) dia = ahora;
+    else if ((m = quitar(/\b(?:el|este|el proximo)\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))) {
+      dia = masDias(ahora, (DIAS.indexOf(m[1]) - ahora.getDay() + 7) % 7 || 7);
+    } else if ((m = quitar(new RegExp(`\\b(?:el\\s+)?(\\d{1,2}) de (${MESES.join("|")})\\b`)))) {
+      dia = new Date(ahora.getFullYear(), MESES.indexOf(m[2]), Number(m[1]));
+      if (dia < aLas(ahora, 0, 0)) dia.setFullYear(dia.getFullYear() + 1);
+    }
+    if (!mh && !dia) return fin(null);
+    if (!mh) return fin(aLas(dia, 8, 0));
+
+    const t = hora24(mh);
+    if (!t.marcada && t.h >= 1 && t.h <= 6) t.h += 12;
+    let cuando = aLas(dia || ahora, t.h, t.min);
+    if (!dia && cuando <= ahora) {
+      const tarde = aLas(ahora, t.h + 12, t.min);
+      cuando = !t.marcada && t.h < 12 && tarde > ahora ? tarde : masDias(cuando, 1);
+    }
+    return fin(cuando);
+  }
+
+  function pedirPermiso() {
+    if (sistema && window.Notification && Notification.permission === "default") Notification.requestPermission();
+  }
+
+  async function ok(consulta) {
+    const { data, error } = await consulta;
+    if (error) throw error;
+    return data;
+  }
+
+  const refrescar = () => window.cargarRecordatorios && window.cargarRecordatorios();
+
+  async function agregar(texto) {
+    pedirPermiso();
+    const r = interpretar(texto);
+    if (!r.resto) return { ok: false, mensaje: "¿Qué quieres que te recuerde?" };
+    if (r.estado === "pasado") return { ok: false, mensaje: "Esa hora ya pasó; dime una futura." };
+    await ok(db().insert({ texto: r.resto.slice(0, 200), cuando: r.cuando && r.cuando.toISOString() }));
+    refrescar();
+    return { ok: true, mensaje: r.cuando ? `Listo, te lo recordaré ${decir(r.cuando)}: ${r.resto}.`
+      : "Lo anoté como pendiente, sin hora. Si quieres que te avise, dime cuándo." };
+  }
+
+  // ---------- Rutinas ----------
+  const SEMANA = [1, 2, 3, 4, 5, 6, 0];            // lunes a domingo
+  const LETRA = ["D", "L", "M", "X", "J", "V", "S"];
+  const ordenar = (items) => items.sort((a, b) => a.hora.localeCompare(b.hora));
+
+  function textoDias(dias) {
+    const k = SEMANA.filter((d) => dias.includes(d));
+    if (k.length === 7) return "todos los días";
+    if (k.join() === "1,2,3,4,5") return "lunes a viernes";
+    if (k.join() === "6,0") return "fines de semana";
+    return k.map((d) => DIAS[d]).join(", ");
+  }
+  const detalle = (r) => `«${r.nombre}» (${textoDias(r.dias)}):\n` +
+    r.items.map((x) => `- ${x.hora} ${x.texto}`).join("\n");
+
+  // Separa "a las 10 haré X a las 11 Y" en tareas con su hora
+  function leerTareas(texto) {
+    const n = norm(texto);
+    const marcas = [...n.matchAll(new RegExp(HORA.source, "g"))];
+    if (!marcas.length) return [];
+    const horaDespues = !limpiar(texto.slice(0, marcas[0].index));
+    let anterior = -1;
+    return marcas.map((m, i) => {
+      const desde = horaDespues ? m.index + m[0].length : i ? marcas[i - 1].index + marcas[i - 1][0].length : 0;
+      const hasta = horaDespues ? (marcas[i + 1] ? marcas[i + 1].index : texto.length) : m.index;
+      const t = hora24(m);
+      if (!t.marcada && t.h < 12 && t.h * 60 + t.min < anterior) t.h += 12;
+      anterior = t.h * 60 + t.min;
+      return { hora: `${dos(t.h)}:${dos(t.min)}`, texto: mayus(limpiar(texto.slice(desde, hasta).trim())).slice(0, 200) };
+    }).filter((x) => x.texto);
+  }
+
+  // De "día de clases de lunes a viernes" saca el nombre y los días
+  function leerEncabezado(texto) {
+    let n = norm(texto), nombre = texto, dias = [];
+    const quitar = (re) => {
+      let m, hubo = null;
+      while ((m = n.match(re))) {
+        n = n.slice(0, m.index) + " " + n.slice(m.index + m[0].length);
+        nombre = nombre.slice(0, m.index) + " " + nombre.slice(m.index + m[0].length);
+        hubo = m;
+      }
+      return hubo;
+    };
+    if (quitar(/\b(?:de )?lunes a viernes\b/)) dias = [1, 2, 3, 4, 5];
+    if (/\bfin(?:es)? de semana\b/.test(n)) dias = [6, 0];
+    quitar(/\b(?:todos los dias|cada dia|diaria)\b/);
+    let m;
+    while ((m = quitar(/\b(?:los |el )?(lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/))) {
+      dias.push(DIAS.indexOf(m[1].replace(/^(sabado|domingo)s$/, "$1")));
+    }
+    nombre = nombre.replace(/\s+/g, " ").replace(/^[\s,.:]*(?:(?:llamada|que se llame)\s+)?/i, "")
+      .replace(/(?:[\s,.:]+(?:y|para|los|el|de))*[\s,.:]*$/i, "");
+    if (/^(?:para|de|los|el)$/i.test(nombre)) nombre = "";
+    return { nombre: mayus(nombre).slice(0, 60) || "Mi rutina", dias: dias.length ? [...new Set(dias)] : [...SEMANA] };
+  }
+
+  const listarRutinas = () => ok(tablaRutinas().select("*").order("creado"));
+
+  // Solo una rutina puede estar encendida
+  async function activar(id, si) {
+    if (si) {
+      pedirPermiso();
+      await ok(tablaRutinas().update({ activa: false }).neq("id", id));
+    }
+    await ok(tablaRutinas().update({ activa: si }).eq("id", id));
+  }
+
+  // ---------- Órdenes del chat ----------
+  let armando = null;      // rutina que se está dictando
+  let porActivar = null;   // rutina recién guardada
+
+  async function guardarDictada(r) {
+    const fila = await ok(tablaRutinas().insert({ nombre: r.nombre, dias: r.dias, items: ordenar(r.items) }).select("*").single());
+    porActivar = fila.id;
+    pintar();
+    return `Guardé ${detalle(fila)}\n\n¿La activo? (sí / no)`;
+  }
+
+  async function atender(texto) {
+    const n = norm(texto).replace(/^(?:oye\s+)?(?:e\.?v\.?[,:]?\s+)?/, "");
+    const limpio = texto.slice(texto.length - n.length);
+
+    if (porActivar) {
+      const id = porActivar;
+      porActivar = null;
+      if (/^(si|dale|claro|activala|ok)\b/.test(n)) { await activar(id, true); pintar(); return "Listo, quedó activada."; }
+      if (/^no\b/.test(n)) return "Bien, la dejo guardada y apagada.";
+    }
+
+    if (armando) {
+      if (/^cancel/.test(n)) { armando = null; return "Cancelé la rutina, no guardé nada."; }
+      if (/^(listo|ya esta|eso es todo|terminar|guardar)\b/.test(n)) {
+        const r = armando;
+        if (!r.items.length) { armando = null; return "No había tareas, así que no guardé nada."; }
+        const resp = await guardarDictada(r);
+        armando = null;
+        return resp;
+      }
+      const nuevas = leerTareas(limpio);
+      if (!nuevas.length) return "No encontré la hora. Dímelo así: «a las 10 estudiar». Para terminar, «listo».";
+      armando.items.push(...nuevas);
+      return `Anotado (${armando.items.length}). Sigue, o escribe «listo» para guardar.`;
+    }
+
+    const crearR = n.match(/^(?:(?:agrega|crea|arma|anota|guarda)(?:me)?\s+(?:una\s+|la\s+)?(?:nueva\s+)?rutina|nueva rutina)\b/);
+    if (crearR) {
+      const cuerpo = limpio.slice(crearR[0].length);
+      const primera = norm(cuerpo).match(HORA);
+      let corte = primera ? primera.index : cuerpo.length;
+      const puntos = cuerpo.slice(0, corte).indexOf(":");
+      if (puntos >= 0) corte = puntos + 1;
+      const r = { ...leerEncabezado(cuerpo.slice(0, corte)), items: leerTareas(cuerpo.slice(corte)) };
+      if (r.items.length) return guardarDictada(r);
+      armando = r;
+      return `Dale, «${r.nombre}» (${textoDias(r.dias)}). Dime las tareas con su hora y termina con «listo».`;
+    }
+
+    const accion = n.match(/^(activa|enciende|prende|apaga|desactiva|borra|elimina|quita)(?:me)?\s+(?:mi|la)\s+rutina\b\s*/);
+    if (accion) {
+      const todas = await listarRutinas();
+      const buscada = n.slice(accion[0].length).replace(/[.!]+$/, "").trim();
+      const apagar = /^(apaga|desactiva)/.test(accion[1]);
+      let hay = buscada ? todas.filter((r) => norm(r.nombre).includes(buscada)) : todas;
+      if (apagar && !buscada) hay = todas.filter((r) => r.activa);
+      if (!hay.length) return "No encontré esa rutina.";
+      if (hay.length > 1) return "¿Cuál? Tienes: " + hay.map((r) => r.nombre).join(", ") + ".";
+      if (/^(borra|elimina|quita)/.test(accion[1])) await ok(tablaRutinas().delete().eq("id", hay[0].id));
+      else await activar(hay[0].id, !apagar);
+      pintar();
+      return `Listo: ${/^(borra|elimina|quita)/.test(accion[1]) ? "borré" : apagar ? "apagué" : "activé"} «${hay[0].nombre}».`;
+    }
+
+    if (/^(?:(?:cual es |cuales son |ver |dime )?mis? rutinas?|que rutinas tengo)\b/.test(n)) {
+      const todas = await listarRutinas();
+      return todas.length ? todas.map((r) => `${r.activa ? "🟢" : "⚪"} ${detalle(r)}`).join("\n\n")
+        : "Todavía no tienes rutinas.";
+    }
+
+    if (/^que (?:recordatorios|pendientes) tengo\b/.test(n)) {
+      const datos = await ok(db().select("*").eq("hecho", false).order("cuando"));
+      return datos.length ? datos.map((d) => `- ${d.cuando ? decir(new Date(d.cuando)) : "sin hora"}: ${d.texto}`).join("\n")
+        : "No tienes nada pendiente.";
+    }
+
+    const crear = n.match(/^(?:recuerdame|hazme (?:acuerdo|acordar)(?: de)?|avisame)\b[\s,:]*/);
+    if (crear) return (await agregar(limpio.slice(crear[0].length))).mensaje;
+    return null;
+  }
+
+  async function orden(texto) {
+    try { return await atender(texto); }
+    catch (e) { console.error(e); return "No pude guardar o leer tus recordatorios. Intenta de nuevo."; }
+  }
+
+  async function guardarTurno(chatId, texto, respuesta) {
+    if (!chatId) chatId = (await ok(window.EV.sb.from("chats").insert({ titulo: texto.slice(0, 40) }).select("id").single())).id;
+    const t0 = Date.now();
+    await ok(window.EV.sb.from("mensajes").insert([
+      { chat_id: chatId, rol: "user", contenido: texto, creado: new Date(t0).toISOString() },
+      { chat_id: chatId, rol: "assistant", contenido: respuesta, creado: new Date(t0 + 1).toISOString() },
+    ]));
+    return chatId;
+  }
+
+  // ---------- Sección de rutinas ----------
+  let editando = false;
+
+  function el(tag, props, ...hijos) {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...hijos);
+    return e;
+  }
+  const boton = (texto, titulo, fn, clase = "boton") => el("button", { className: clase, textContent: texto, title: titulo, onclick: fn });
+
+  function montar() {
+    if (document.getElementById("zonaRutinas")) return true;
+    const scroll = document.querySelector("#s-recordatorios .scroll");
+    if (!scroll) return false;
+    const zona = el("div", { id: "zonaRutinas" },
+      el("div", { textContent: "MIS RUTINAS", style: "margin:26px 0 8px;letter-spacing:2px;color:var(--cyan)" }),
+      el("p", { className: "nota", textContent: "Avisa en los días elegidos mientras esté encendida. Solo una a la vez." }),
+      boton("+ Nueva rutina", "Crear rutina", () => formulario()),
+      el("div", { id: "formRutina" }),
+      el("div", { id: "listaRutinas", style: "margin-top:12px" }));
+    scroll.append(zona);
+    return true;
+  }
+
+  function formulario(r) {
+    editando = true;
+    const caja = document.getElementById("formRutina");
+    const dias = new Set(r ? r.dias : SEMANA);
+    const nombre = el("input", { type: "text", maxLength: 60, placeholder: "Nombre, p. ej. Día de clases", value: r ? r.nombre : "" });
+    const filas = el("div", {});
+    const aviso = el("div", { className: "mensaje error" });
+    const fila = (x = {}) => {
+      const f = el("div", { style: "display:flex;gap:8px;margin:6px 0" },
+        el("input", { type: "time", value: x.hora || "" }),
+        el("input", { type: "text", maxLength: 200, placeholder: "Actividad", value: x.texto || "", style: "flex:1;min-width:0" }));
+      f.append(boton("×", "Quitar actividad", () => f.remove()));
+      filas.append(f);
+    };
+    (r ? r.items : [{}]).forEach(fila);
+
+    const chips = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:10px 0" });
+    SEMANA.forEach((d) => {
+      const c = boton(LETRA[d], DIAS[d], () => { dias.has(d) ? dias.delete(d) : dias.add(d); pintarChip(); });
+      const pintarChip = () => {
+        c.style.background = dias.has(d) ? "var(--cyan)" : "transparent";
+        c.style.color = dias.has(d) ? "#000" : "";
+      };
+      pintarChip();
+      chips.append(c);
+    });
+
+    const cerrar = () => { editando = false; caja.replaceChildren(); pintar(); };
+    const guardar = async () => {
+      const items = [...filas.children].map((f) => {
+        const [h, t] = f.querySelectorAll("input");
+        return { hora: h.value, texto: t.value.trim() };
+      }).filter((x) => x.hora || x.texto);
+      if (!nombre.value.trim()) aviso.textContent = "Ponle un nombre.";
+      else if (!dias.size) aviso.textContent = "Elige al menos un día.";
+      else if (!items.length || items.some((x) => !x.hora || !x.texto)) aviso.textContent = "Cada actividad necesita hora y nombre.";
+      else {
+        const datos = { nombre: nombre.value.trim(), dias: [...dias], items: ordenar(items) };
+        try {
+          await ok(r ? tablaRutinas().update(datos).eq("id", r.id) : tablaRutinas().insert(datos));
+          cerrar();
+        } catch (e) { aviso.textContent = "No se pudo guardar."; }
+      }
+    };
+
+    caja.replaceChildren(el("div", { className: "rec", style: "display:block;margin-top:10px" },
+      nombre, chips, filas, boton("+ Otra actividad", "Añadir actividad", () => fila()), aviso,
+      el("div", { style: "display:flex;gap:8px;margin-top:8px" },
+        boton("Guardar", "Guardar rutina", guardar), boton("Cancelar", "Descartar", cerrar))));
+  }
+
+  async function pintar() {
+    if (!montar() || !window.EV) return;
+    let todas;
+    try { todas = await listarRutinas(); } catch (e) { return; }
+    const lista = document.getElementById("listaRutinas");
+    lista.replaceChildren(...todas.map((r) => {
+      const detalleDiv = el("div", { style: "display:none;width:100%;white-space:pre-line;opacity:.85",
+        textContent: r.items.map((x) => `${x.hora}  ${x.texto}`).join("\n") });
+      const casilla = el("input", { type: "checkbox", checked: r.activa });
+      casilla.onchange = async () => { await activar(r.id, casilla.checked); pintar(); };
+      return el("div", { className: "rec" },
+        el("span", { className: "txt", textContent: r.nombre }),
+        el("span", { className: "cuando", textContent: textoDias(r.dias) }),
+        el("label", { className: "interruptor", title: "Encender o apagar" }, casilla, el("span", { className: "pista" })),
+        boton("👁", "Ver actividades", () => { detalleDiv.style.display = detalleDiv.style.display === "none" ? "block" : "none"; }, "acc"),
+        boton("✎", "Editar", () => formulario(r), "acc"),
+        boton("×", "Eliminar", async () => {
+          if (!lista.dataset.borrar || lista.dataset.borrar !== r.id) {
+            lista.dataset.borrar = r.id;
+            avisar(`Pulsa × otra vez para borrar «${r.nombre}»`, false);
+            return;
+          }
+          await ok(tablaRutinas().delete().eq("id", r.id));
+          pintar();
+        }, "acc borrar"),
+        detalleDiv);
+    }));
+  }
+
+  // ---------- Ventana de recordatorios ----------
+  function paraVentana(d) {
+    const f = d.cuando ? new Date(d.cuando) : null;
+    const ahora = new Date();
+    const dif = f ? Math.round((aLas(f, 0, 0) - aLas(ahora, 0, 0)) / 86400000) : 0;
+    const grupo = d.hecho ? "hechos" : !f ? "sinhora" : f < ahora ? "vencidos" : dif === 0 ? "hoy"
+      : dif === 1 ? "manana" : dif <= 7 ? "semana" : "despues";
+    return { id: d.id, texto: d.texto, hecho: d.hecho, grupo, vencido: grupo === "vencidos",
+      avisado: !!d.avisado, cuando: f ? decir(f) : "", iso: f ? isoLocal(f) : "" };
+  }
+
+  const cambiar = (id, datos) => ok(db().update(datos).eq("id", id));
+  const vencidos = async () => (await ok(db().select("id").eq("hecho", false).lt("cuando", new Date().toISOString()))).length;
+
+  const metodos = {
+    async listar_recordatorios() {
+      if (!editando) pintar();
+      const items = (await ok(db().select("*").order("cuando"))).map(paraVentana);
+      return { items, vencidos: items.filter((x) => x.vencido).length };
+    },
+    async contar_recordatorios() { return { vencidos: await vencidos() }; },
+    async previsualizar_recordatorio(texto) {
+      if (!texto.trim()) return { estado: "vacio" };
+      const r = interpretar(texto);
+      return { estado: r.estado, cuando: r.cuando ? decir(r.cuando) : "", texto: r.resto };
+    },
+    agregar_recordatorio: agregar,
+    async editar_recordatorio(id, texto, iso) {
+      if (!texto.trim()) return { ok: false, mensaje: "El texto no puede quedar vacío." };
+      await cambiar(id, { texto: texto.trim(), cuando: iso ? new Date(iso).toISOString() : null, avisado: null });
+      return { ok: true };
+    },
+    async posponer_recordatorio(id, opcion) {
+      const f = opcion === "manana" ? aLas(masDias(new Date(), 1), 8, 0)
+        : new Date(Date.now() + (opcion === "1h" ? 3600000 : 600000));
+      await cambiar(id, { cuando: f.toISOString(), avisado: null });
+    },
+    async marcar_recordatorio(id, hecho) { await cambiar(id, { hecho }); },
+    async borrar_recordatorio(id) { await ok(db().delete().eq("id", id)); },
+    async quitar_recordatorios_hechos() { await ok(db().delete().eq("hecho", true)); },
+  };
+
+  // ---------- Avisos (solo con la app abierta) ----------
+  function avisar(texto, sistema = true) {
+    let caja = document.getElementById("avisosRec");
+    if (!caja) {
+      caja = document.createElement("div");
+      caja.id = "avisosRec";
+      caja.style.cssText = "position:fixed;right:16px;top:80px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:min(320px,85vw)";
+      document.body.appendChild(caja);
+    }
+    const a = document.createElement("button");
+    a.textContent = "🔔 " + texto + "  ×";
+    a.title = "Cerrar";
+    a.style.cssText = "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:14px;padding:14px 16px;text-align:left;font:inherit;cursor:pointer";
+    a.onclick = () => a.remove();
+    caja.appendChild(a);
+    try {
+      if (sistema && window.Notification && Notification.permission === "granted") new Notification("E.V.", { body: texto });
+    } catch (e) {}
+  }
+
+  async function revisar() {
+    if (!window.EV) return;
+    const ahora = new Date();
+    const { data } = await db().select("*").eq("hecho", false).is("avisado", null).lte("cuando", ahora.toISOString());
+    for (const d of data || []) {
+      // Solo avisa quien logra marcarlo (evita avisos dobles con dos pestañas)
+      const r = await db().update({ avisado: ahora.toISOString() }).eq("id", d.id).is("avisado", null).select("id");
+      if (r.data && r.data.length) { avisar(d.texto); refrescar(); }
+    }
+    await revisarRutina(ahora);
+  }
+
+  async function revisarRutina(ahora) {
+    const { data } = await tablaRutinas().select("*").eq("activa", true);
+    for (const r of data || []) {
+      if (!r.dias.includes(ahora.getDay())) continue;
+      for (const x of r.items) {
+        const [h, m] = x.hora.split(":").map(Number);
+        const atraso = ahora - aLas(ahora, h, m);
+        const clave = isoLocal(aLas(ahora, h, m));
+        // Si abres la app más de 15 minutos tarde, esa actividad ya no se avisa
+        if (atraso < 0 || atraso > 15 * 60000 || (r.avisado || "") >= clave) continue;
+        const marca = await tablaRutinas().update({ avisado: clave }).eq("id", r.id)
+          .or(`avisado.is.null,avisado.lt."${clave}"`).select("id");
+        if (!marca.data || !marca.data.length) continue;
+        r.avisado = clave;
+        avisar(r.items.filter((y) => y.hora === x.hora).map((y) => y.texto).join(" y ") + ` (${x.hora})`);
+      }
+    }
+  }
+
+  window.EVRec = { metodos, orden, guardarTurno };
+  window.addEventListener("ev-listo", revisar);
+  setInterval(revisar, 20000);
+})();
