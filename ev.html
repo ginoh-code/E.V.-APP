@@ -31,7 +31,7 @@
 <script src="recordatorios.js?v=10"></script>
 <script src="informe.js?v=4"></script>
 <script src="dictado.js?v=1"></script>  
-<script src="adjuntos.js?v=2"></script>  
+<script src="adjuntos.js?v=3"></script>  
 <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5.5.2"></script>
 <script src="colores.js?v=3"></script>
 <script src="fondos.js?v=2"></script>
@@ -1545,6 +1545,14 @@
     const ico = document.createElement("div");
     ico.className = "adj-ico"; ico.innerHTML = svg("documento", 20);
     d.appendChild(ico);
+    const marcas = { pdf: ["PDF", "#d93025"], doc: ["W", "#2b579a"], docx: ["W", "#2b579a"],
+      xls: ["X", "#217346"], xlsx: ["X", "#217346"], csv: ["X", "#217346"],
+      pptx: ["P", "#d24726"], zip: ["ZIP", "#b8860b"], rar: ["RAR", "#7b3fa0"] };
+    const marca = !esImg && marcas[(a.nombre || "").split(".").pop().toLowerCase()];
+    if (marca) {
+      ico.textContent = marca[0];
+      ico.style.cssText = "background:" + marca[1] + ";color:#fff;border:none;font-weight:bold;font-size:13px";
+    }
     if (esImg) {
       d.title = a.nombre;
       if (a.ruta) {
