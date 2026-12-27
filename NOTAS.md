@@ -29,6 +29,8 @@ Backend: Supabase, proyecto "E.V. APP" (id `fdzhbqzwfmnmxwselfkv`). Login con Go
 - Alarma: selector "Al avisar" en Recordatorios, se guarda por dispositivo.
 ## Ajustes por cuenta (`ajustes.datos`)
 tema, idioma, nombre, fondo (partículas, bool), nivel, web, fuente, colorPers {main, dim|null}, paletas [{main, dim}] (máx. 5), fondoImg {ruta, oscuro}.
+- Informe del día: `informe.js`. PWA: `manifest.json`, `sw.js`, `icono-negro-*.png`.
+- Siguiente: dictado, adjuntos, Funcionalidades y APK (Capacitor) con alarma nativa.
 
 ## Cómo trabajamos
 - Ginoh prefiere que le describa el cambio y le dé el código a pegar. Nada de zips. Las pruebas las hace él.
@@ -36,9 +38,6 @@ tema, idioma, nombre, fondo (partículas, bool), nivel, web, fuente, colorPers {
 - Cada persona crea sus propias claves (Groq, Gemini, etc.) para no compartir cuota.
 
 ## Pendiente, en orden propuesto
-2. Niveles Medio y Alto con Claude (clave Anthropic de cada persona).
-3. Recordatorios e informe del día.
-4. PWA instalable (ícono, pantalla completa, avisos).
 5. Sugerencias de fondo de E.V. con maqueta.
 6. Voz y adjuntos.
 7. Modo ligero (el fondo animado lee `getComputedStyle` en cada cuadro); si las letras anchas cansan, separar letra de títulos y de mensajes.
