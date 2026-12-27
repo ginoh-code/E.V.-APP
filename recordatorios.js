@@ -498,27 +498,31 @@
     await new Promise((listo) => { audio.onended = audio.onpause = audio.onerror = listo; });
   }
 
-  async function hablar(texto, resumir) {
+  async function hablar(texto) {
     const turno = ++turnoVoz;
     audio.pause();
     speechSynthesis.cancel();
-    let limpio = texto.replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/https?:\/\/\S+|\[\d+\]|[*_#`>|]|\p{Extended_Pictographic}/gu, "").trim();
-    const tope = resumir ? 600 : 1500;
-    if (limpio.length > tope) limpio = limpio.slice(0, tope).replace(/[^.!?]*$/, "") || limpio.slice(0, tope);
-    // Solo cambia cómo suena; en pantalla se sigue viendo igual
-    limpio = limpio.replace(/E\.V\.(?=\s*$|\s+[A-ZÁÉÍÓÚ¿¡])/g, "ivi.")
+    const limpio = texto.replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/https?:\/\/\S+|\[\d+\]|[*_#`>|]|\p{Extended_Pictographic}/gu, "")
+      // Solo cambia cómo suena
+      .replace(/E\.V\.(?=\s*$|\s+[A-ZÁÉÍÓÚ¿¡])/g, "ivi.")
       .replace(/(?<![\p{L}\d])E\.?V\.?(?![\p{L}\d])/gu, "ivi")
-      .replace(/(?<!\p{L})ginoh?(?!\p{L})/giu, "yino");
-    if (!limpio) return { ok: true };
-    try {
-      await conElvira(limpio, turno);
-    } catch (e) {
-      console.error("Voz", e);
-      if (turno === turnoVoz) {
-        const u = new SpeechSynthesisUtterance(limpio);
-        u.lang = "es-ES";
-        speechSynthesis.speak(u);
+      .replace(/(?<!\p{L})ginoh?(?!\p{L})/giu, "yino").trim();
+    // Trozos de hasta 1000 caracteres, cortando al final de una frase
+    const trozos = limpio.match(/[\s\S]{1,1000}(?=[.!?\n\s]|$)|[\s\S]{1,1000}/g) || [];
+    for (const trozo of trozos) {
+      if (turno !== turnoVoz) break;
+      try {
+        await conElvira(trozo.trim(), turno);
+      } catch (e) {
+        console.error("Voz", e);
+        if (turno !== turnoVoz) break;
+        await new Promise((listo) => {
+          const u = new SpeechSynthesisUtterance(trozo);
+          u.lang = "es-ES";
+          u.onend = u.onerror = listo;
+          speechSynthesis.speak(u);
+        });
       }
     }
     return { ok: true };
