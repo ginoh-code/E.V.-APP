@@ -159,10 +159,12 @@
     // ---------------- Chat ----------------
     async enviar(texto, idPeticion, nivel, rutas, web) {
       texto = (texto || "").trim();
+      const archivos = window.EVAdj ? window.EVAdj.tomar(rutas) : [];
+      if (!texto && archivos.length) texto = "Resume este archivo.";
       if (!texto) return { ok: false };
       const s = await sesion();
       if (!s) { location.replace("index.html"); return { ok: false }; }
-      const local = window.EVRec && await window.EVRec.orden(texto);
+      const local = !archivos.length && window.EVRec && await window.EVRec.orden(texto);
       if (local) {
         try { chatActual = await window.EVRec.guardarTurno(chatActual, texto, local); } catch (e) {}
         return { ok: true, texto: local, modelo: "E.V.", fuentes: [] };
@@ -171,7 +173,7 @@
         const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
           method: "POST",
           headers: cabeceras(s),
-          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA(), web: !!web , nivel
+          body: JSON.stringify({mensaje: texto, chat_id: chatActual, idioma: ajustes.idioma || "es", fecha: fechaParaIA(), web: !!web , nivel, archivos
           })
         });
         const d = await r.json();
