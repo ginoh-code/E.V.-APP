@@ -2,7 +2,26 @@
 (function () {
   const SUPABASE_URL = "https://fdzhbqzwfmnmxwselfkv.supabase.co";
   const SUPABASE_KEY = "sb_publishable_UON4crv-qYvyo4hmXsqwAw_noMw13qt";
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // Guarda una copia de lo que se lee, para mostrarlo sin internet
+  async function conCopia(url, opciones = {}) {
+    const metodo = opciones.method || "GET";
+    const sirve = ["GET", "HEAD"].includes(metodo) && String(url).includes("/rest/v1/") && !/=lte?\./.test(url);
+    const clave = "evc:" + metodo + url;
+    try {
+      const r = await fetch(url, opciones);
+      if (sirve && r.ok) {
+        const copia = { cuerpo: await r.clone().text(), rango: r.headers.get("content-range") || "" };
+        try { localStorage.setItem(clave, JSON.stringify(copia)); } catch (e) {}
+      }
+      return r;
+    } catch (error) {
+      const c = sirve && JSON.parse(localStorage.getItem(clave));
+      if (!c) throw error;
+      return new Response(metodo === "HEAD" ? null : c.cuerpo,
+        { headers: { "Content-Type": "application/json", "content-range": c.rango } });
+    }
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: conCopia } });
 
   const TEMAS = {
     cian:    { main: "#00f0ff", dim: "#00a9c4" },
@@ -42,8 +61,10 @@
   let ajustes = {};
 
   async function sesion() {
-    const { data } = await sb.auth.getSession();
-    return data.session;
+    const r = await Promise.race([sb.auth.getSession(), new Promise((ok) => setTimeout(ok, 4000))]);
+    if (r?.data?.session) return r.data.session;
+    // Sin internet se usa la sesión guardada
+    return JSON.parse(localStorage.getItem("sb-fdzhbqzwfmnmxwselfkv-auth-token"));
   }
 
   function cabeceras(s) {
@@ -405,6 +426,8 @@
           localStorage.removeItem("ev_visual");
           localStorage.removeItem("ev_fondo_cache");
         } catch (e) {}
+	Object.keys(localStorage).filter((k) => k.startsWith("evc:")).forEach((k) => localStorage.removeItem(k));
+        await window.Capacitor?.Plugins?.Alarma?.sincronizar({ lista: [] });
         await sb.auth.signOut();
         location.replace("index.html");
       });

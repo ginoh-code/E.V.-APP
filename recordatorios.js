@@ -1,5 +1,10 @@
 // Recordatorios y rutinas semanales de E.V. (todo en el navegador, sin gastar IA)
 (function () {
+  // La app de Android no trae voz del navegador: se pone una vacía para que no falle
+  if (!window.speechSynthesis) {
+    window.speechSynthesis = { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend()); } };
+    window.SpeechSynthesisUtterance = function () {};
+  }
   const NUM = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
     nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, media: 0.5 };
   const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
@@ -109,6 +114,84 @@
 
   const refrescar = () => window.cargarRecordatorios && window.cargarRecordatorios();
 
+  const esApp = () => !!window.Capacitor?.isNativePlatform?.();
+  let ultimas = "";
+
+  // Mensaje pequeño que se quita solo
+  function avisoCorto(texto) {
+    document.getElementById("avisoCorto")?.remove();
+    const a = el("div", { id: "avisoCorto", textContent: texto,
+      style: "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:10001;" +
+        "background:#0b0f14;color:#fff;border:1px solid var(--cyan);border-radius:14px;padding:10px 18px;white-space:nowrap" });
+    document.body.appendChild(a);
+    setTimeout(() => a.remove(), 3000);
+  }
+
+  // Descarga la voz de cada alarma para que suene sin internet
+  async function descargarVoces(lista) {
+    const A = window.Capacitor.Plugins.Alarma;
+    let bajadas = 0;
+    for (const texto of new Set(lista.map((x) => x.texto))) {
+      try {
+        if (!(await A.faltaVoz({ texto })).falta) continue;
+        const frase = `${nombre ? nombre + ", te" : "Te"} recuerdo: ${texto.replace(/[.!]+$/, "")}.`;
+        const { data, error } = await window.EV.sb.functions.invoke("voz",
+          { body: { texto: frase.replace(/ginoh?/gi, "yino") } });
+        if (error) throw error;
+        const url = await new Promise((listo) => {
+          const f = new FileReader();
+          f.onload = () => listo(f.result);
+          f.readAsDataURL(new Blob([data]));
+        });
+        await A.guardarVoz({ texto, datos: url.split(",")[1] });
+        bajadas++;
+      } catch (e) {
+        console.error("Voz de alarma", e);
+        avisoCorto("Sin voz: sonará el tono");
+        return;
+      }
+    }
+    if (bajadas) avisoCorto("🔊 Voz lista");
+  }
+
+  // Entrega a Android las alarmas que vienen
+  async function programarNativas() {
+    if (!esApp() || !window.EV) return;
+    const numero = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0) & 0x3fffffff;
+    try {
+      const css = getComputedStyle(document.documentElement);
+      await window.Capacitor.Plugins.Alarma.estilo({
+        main: css.getPropertyValue("--cyan").trim(),
+        dim: css.getPropertyValue("--cyan-dim").trim(),
+        fuente: window.EV.ajustes().fuente || "clasica"
+      });
+      const ahora = new Date(), lista = [];
+      const recs = await ok(db().select("*").eq("hecho", false).order("cuando"));
+      for (const d of recs) {
+        const t = d.cuando && new Date(d.cuando);
+        if (t && t > ahora) lista.push({ id: numero("r" + d.id), cuando: t.getTime(), texto: d.texto });
+      }
+      for (const r of await ok(tablaRutinas().select("*").eq("activa", true))) {
+        for (let i = 0; i < 14; i++) {
+          const dia = masDias(ahora, i);
+          if (!r.dias.includes(dia.getDay())) continue;
+          for (const hora of new Set(r.items.map((x) => x.hora))) {
+            const t = aLas(dia, ...hora.split(":").map(Number));
+            const texto = r.items.filter((x) => x.hora === hora).map((x) => x.texto).join(" y ");
+            if (t > ahora) lista.push({ id: numero("u" + r.id + isoLocal(t)), cuando: t.getTime(), texto });
+          }
+        }
+      }
+      const nuevas = JSON.stringify(lista);
+      if (nuevas === ultimas) return;
+      await window.Capacitor.Plugins.Alarma.sincronizar({ lista });
+      ultimas = nuevas;
+      descargarVoces(lista);
+    } catch (e) {
+      console.error("Alarmas", e);
+    }
+  }
+
   async function agregar(texto) {
     pedirPermiso();
     const r = interpretar(texto);
@@ -116,6 +199,7 @@
     if (r.estado === "pasado") return { ok: false, mensaje: "Esa hora ya pasó; dime una futura." };
     await ok(db().insert({ texto: r.resto.slice(0, 200), cuando: r.cuando && r.cuando.toISOString() }));
     refrescar();
+    programarNativas();	
     return { ok: true, mensaje: r.cuando ? `Listo, te lo recordaré ${decir(r.cuando)}: ${r.resto}.`
       : "Lo anoté como pendiente, sin hora. Si quieres que te avise, dime cuándo." };
   }
@@ -186,6 +270,7 @@
       await ok(tablaRutinas().update({ activa: false }).neq("id", id));
     }
     await ok(tablaRutinas().update({ activa: si }).eq("id", id));
+    programarNativas();
   }
 
   // ---------- Órdenes del chat ----------
@@ -202,6 +287,10 @@
   async function atender(texto) {
     const n = norm(texto).replace(/^(?:oye\s+)?(?:e\.?v\.?[,:]?\s+)?/, "");
     const limpio = texto.slice(texto.length - n.length);
+    if (/^probar alarma/.test(n) && window.Capacitor?.isNativePlatform?.()) {
+      await window.Capacitor.Plugins.Alarma.programar({ id: 999, cuando: Date.now() + 60000, texto: "Prueba de E.V." });
+      return "Sonará en 1 minuto. Puedes cerrar la app.";
+    }
 
     if (porActivar) {
       const id = porActivar;
@@ -406,6 +495,7 @@
 
   const metodos = {
     async listar_recordatorios() {
+      programarNativas();	
       if (!editando) pintar();
       const items = (await ok(db().select("*").order("cuando"))).map(paraVentana);
       return { items, vencidos: items.filter((x) => x.vencido).length };
@@ -557,7 +647,23 @@
     }
   }
 
+
+  function selectorNativo() {
+    const s = el("select", { className: "boton" },
+      ...[["ambas", "Tono y voz"], ["voz", "Solo voz"], ["tono", "Solo tono"]]
+        .map(([value, textContent]) => el("option", { value, textContent })));
+    s.value = localStorage.getItem("evModoNativo") || "ambas";
+    s.onchange = () => {
+      localStorage.setItem("evModoNativo", s.value);
+      window.Capacitor.Plugins.Alarma.ajustar({ modo: s.value });
+    };
+    return el("div", { style: "margin-top:20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+      "Al sonar: ", s,
+      boton("Elegir tono", "Tonos del teléfono", () => window.Capacitor.Plugins.Alarma.elegirTono()));
+  }
+
   function selectorModo() {
+    if (esApp()) return selectorNativo();
     const s = el("select", { className: "boton" },
       ...[["ambas", "Alarma y notificación"], ["alarma", "Solo alarma"], ["notificacion", "Solo notificación"]]
         .map(([value, textContent]) => el("option", { value, textContent })));
@@ -616,6 +722,7 @@
     a.onclick = () => a.remove();
     caja.appendChild(a);
     if (!sistema) return;
+    if (esApp()) return;
     const modo = modoAviso();
     if (modo === "notificacion") hablar(texto);
     else abrirAlarma(texto);
@@ -626,6 +733,7 @@
 
   async function revisar() {
     if (!window.EV) return;
+    programarNativas();
     await cargarNombre();
     const ahora = new Date();
     const { data } = await db().select("*").eq("hecho", false).is("avisado", null).lte("cuando", ahora.toISOString());

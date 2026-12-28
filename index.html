@@ -29,79 +29,48 @@
 const SUPABASE_URL = "https://fdzhbqzwfmnmxwselfkv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_UON4crv-qYvyo4hmXsqwAw_noMw13qt";
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const nativa = !!window.Capacitor?.isNativePlatform?.();
+const VOLVER = "com.ginoh.ev://login";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,
+  nativa ? { auth: { flowType: "pkce" } } : undefined);
 const app = document.getElementById("app");
 
-function pantallaLogin() {
-  app.className = "card";
-  app.innerHTML = '<h1>E.V.</h1><p>Inicia sesión para continuar.</p><button id="entrar">Entrar con Google</button>';
-  document.getElementById("entrar").onclick = () =>
-    db.auth.signInWithOAuth({
+function pantallaLogin(aviso = "") {
+  app.innerHTML = '<h1>E.V.</h1><p>Inicia sesión para continuar.</p><button id="entrar">Entrar con Google</button><p id="aviso"></p>';
+  document.getElementById("aviso").textContent = aviso;
+  document.getElementById("entrar").onclick = async () => {
+    const { data, error } = await db.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: location.origin + location.pathname }
+      options: {
+        redirectTo: nativa ? VOLVER : location.origin + location.pathname,
+        skipBrowserRedirect: nativa,
+        queryParams: { prompt: "select_account" }
+      }
     });
-}
-
-let chatId = null;
-
-function pantallaChat() {
-  app.className = "chatbox";
-  app.innerHTML =
-    '<div id="msgs"></div>' +
-    '<div id="barra"><input id="txt" placeholder="Escribe a E.V."><button id="enviar">Enviar</button></div>' +
-    '<button id="salir">Cerrar sesión</button>';
-  const msgs = document.getElementById("msgs");
-  const txt = document.getElementById("txt");
-  const btn = document.getElementById("enviar");
-
-  function burbuja(clase, texto) {
-    const d = document.createElement("div");
-    d.className = "m " + clase;
-    d.textContent = texto;
-    msgs.appendChild(d);
-    msgs.scrollTop = msgs.scrollHeight;
-    return d;
-  }
-
-  async function enviar() {
-    const texto = txt.value.trim();
-    if (!texto) return;
-    txt.value = "";
-    btn.disabled = true;
-    burbuja("u", texto);
-    const espera = burbuja("a", "…");
-    try {
-      const { data: s } = await db.auth.getSession();
-      const r = await fetch(SUPABASE_URL + "/functions/v1/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + s.session.access_token
-        },
-        body: JSON.stringify({ mensaje: texto, chat_id: chatId })
-      });
-      const d = await r.json();
-      if (d.chat_id) chatId = d.chat_id;
-      espera.textContent = d.respuesta || ("⚠️ " + (d.error || "Error"));
-    } catch (e) {
-      espera.textContent = "⚠️ No se pudo conectar";
-    }
-    btn.disabled = false;
-    txt.focus();
-  }
-
-  btn.onclick = enviar;
-  txt.addEventListener("keydown", (e) => { if (e.key === "Enter") enviar(); });
-  document.getElementById("salir").onclick = async () => {
-    await db.auth.signOut();
-    pantallaLogin();
+    if (error) return pantallaLogin("No se pudo entrar: " + error.message);
+    if (nativa) await Capacitor.Plugins.Browser.open({ url: data.url });
   };
 }
 
-db.auth.getSession().then(({ data }) =>
-  data.session ? location.replace("ev.html") : pantallaLogin()
-);
-</script>
-</body>
+// Recibe el regreso desde el navegador
+async function volver(url) {
+  if (!url || !url.startsWith(VOLVER)) return;
+  const codigo = new URL(url).searchParams.get("code");
+  if (!codigo) return;
+  const { error } = await db.auth.exchangeCodeForSession(codigo);
+  Capacitor.Plugins.Browser.close().catch(() => {});
+  if (error) return pantallaLogin("No se pudo entrar: " + error.message);
+  location.replace("ev.html");
+}
+
+if (nativa && localStorage.getItem("sb-fdzhbqzwfmnmxwselfkv-auth-token")) location.replace("ev.html");
+db.auth.getSession().then(async ({ data }) => {
+  if (data.session) return location.replace("ev.html");
+  pantallaLogin();
+  if (!nativa) return;
+  Capacitor.Plugins.App.addListener("appUrlOpen", (e) => volver(e.url));
+  const inicio = await Capacitor.Plugins.App.getLaunchUrl();
+  volver(inicio?.url);
+});
+</script></body>
 </html>

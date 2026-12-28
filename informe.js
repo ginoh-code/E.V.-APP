@@ -22,6 +22,14 @@
       "Fin del informe. Yo me quedo por aquí.", "Listo. A conquistar el día, con moderación.",
       "Informe entregado. Sin devoluciones."],
   };
+const DIA = { ...F };
+const NOCHE = {
+    fresco: ["La noche está fresca. Abrígate un poco.", "Buen clima para descansar."],
+    nublado: ["Noche nublada y tranquila.", "Las estrellas se tomaron el turno libre."],
+    pocos: ["Queda poco por hoy.", "Cierre de día ligero."],
+    cierre: ["Eso es todo. Que tengas buena noche.", "Fin del informe. Descansa cuando puedas.",
+      "Informe terminado. Yo me quedo por aquí."],
+  };
   const azar = (k) => F[k][Math.floor(Math.random() * F[k].length)];
   const chiste = (k) => (Math.random() < 0.7 ? " " + azar(k) : "");
   const hoyClave = () => new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD local
@@ -44,7 +52,7 @@
       const c = { latitude: p.coords.latitude, longitude: p.coords.longitude };
       try { localStorage.setItem("evUbicacion", JSON.stringify(c)); } catch (e) {}
       ok(c);
-    }, mal, { timeout: 10000, maximumAge: 3600000 }));
+    }, mal, { enableHighAccuracy: true, timeout: 20000, maximumAge: 3600000 }));
 
   async function ubicacion() {
     try {
@@ -85,7 +93,7 @@
       else if (actual <= 20) comentario = F.fresco;
       else if (code <= 1) comentario = ["Noche despejada. Buen momento para mirar arriba un rato."];
       else comentario = F.nublado;
-      let texto = `${p.lugar ? "En " + p.lugar + ", ahora" : "Ahora"} hace ${actual} grados, ${estado}, con máxima de ${max}. ${uno(comentario)}`;
+      let texto = `${p.lugar ? "En " + p.lugar + ", ahora" : "Ahora"} hace ${actual} grados, ${estado}${c.is_day ? `, con máxima de ${max}` : ""}. ${uno(comentario)}`;
 
       // 2) Precaución, solo si todavía no llueve
       const prob = Math.max(0, ...j.hourly.precipitation_probability);
@@ -103,6 +111,7 @@
 
   async function generar() {
     const sb = window.EV.sb, ahora = new Date(), h = ahora.getHours();
+    Object.assign(F, h >= 19 || h < 5 ? NOCHE : DIA);
     const [ajustes, usuario, recs, rutinas, tiempo] = await Promise.all([
       sb.from("ajustes").select("datos").maybeSingle(),
       sb.auth.getUser(),
